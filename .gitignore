@@ -1,0 +1,5 @@
+# Allt ignoreras utom själva 3D-sidan (ritningar, mejl och bilder ska inte publiceras)
+*
+!.gitignore
+!index.html
+!huset-3d.html
