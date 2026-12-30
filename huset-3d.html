@@ -846,7 +846,7 @@ inU(()=>{ // ---- övervåning
   variant='N';iw('x',-5.08,-4.95,.28,2.26,U0,U1);variant='';iw('x',-5.10,-4.95,3.02,5.02,U0,U1,[[3.84,4.605,U0,U0+2.02]]);box('vagg',2.26,3.02,U0,U1,-5.49,-4.95);box('snitt',2.264,3.016,U1,U1+.004,-5.486,-4.954);
   iw('x',-3.725,-3.575,.28,3.97,U0,U1,[[2.95,3.83,U0,U0+2.02]]);iw('z',3.84,3.97,-3.575,-.27,G1,U1,[[-1.256,-.48,U0,U0+2.02]]);iw('x',-1.59,-1.445,3.97,5.02,G1,U1);
   variant='N';smyg(MD);variant='';frame2('x',-5.10,-4.95,3.84,4.605,U0,2.02);frame2('x',-3.725,-3.575,2.95,3.83,U0,2.02);frame2('z',3.84,3.97,-1.256,-.48,U0,2.02);variant='N';frame2('z',-.02,.28,MD[0],MD[1],U0,2.02);variant='';
-  for(const[k,x,z,dx,dz,w,o]of[['sovT',3.85,-5.11,1,0,.75,{vrid:Math.PI,vila:.16,ut:-.056}],['sovB',3.81,-3.56,-1,0,.86],['kladd',3.83,-.49,0,-1,.75]])dorr(k,[x,0,z],{vrid:1.68,vila:.3,upp:true,...o},()=>dleaf(x,z,dx,dz,w,U0));variant='N';dorr3(-.04,-4.79,-1,0,.78,U0);variant='';
+  for(const[k,x,z,dx,dz,w,o]of[['sovT',3.85,-5.11,1,0,.75,{vrid:Math.PI,vila:.16,ut:-.056}],['sovB',3.81,-3.56,-1,0,.86],['kladd',3.83,-.49,0,-1,.75]])dorr(k,[x,0,z],{vrid:1.68,vila:.3,upp:true,...o},()=>dleaf(x,z,dx,dz,w,U0));variant='N';dorr3(-.04,-4.757,-1,0,.78,U0);variant='';
 });
 cur='tak';box('inner',.1,X1-.1,U1-.006,U1+.06,ZN+.1,-.1);
 {const s=new THREE.Shape([[.3,U1],[4.6,U1],[2.45,6.4]].map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false});variant='N';add('vagg',g,face(-.01,ZA,-Math.PI/2));variant=''}
@@ -1158,12 +1158,25 @@ function hallen(){const fro=seed,W=5.147,E=6.4,N=-5.51,S=-.27,T=-2.74;
 // mjuk kudde: två buktade sidor som möts i en söm
 function kudde(mat,w,h,th,m){const p1=new THREE.Vector3(),f0=rr(0,6);for(const s of[-1,1])natG(mat,22,22,(u,v)=>{const a=u*2-1,b=v*2-1,e=Math.pow((1-a**4)*(1-b**4),.55),k=1-.07*(1-Math.abs(a*b));p1.set((s>0?a:-a)*w/2*(1-.07*(1-b*b)*Math.abs(a)),b*h/2*(1-.07*(1-a*a)*Math.abs(b)),s*(th*e*(1+.07*Math.sin(a*7+b*5+f0))+.006*e*Math.sin(b*17+a*9+f0))).applyMatrix4(m);return[p1.x,p1.y,p1.z]},2,2)}
 // sovrummet i utbyggnaden efter foto
+// bröstpanel upp till fönstrens underkant: ramverk med speglar, profilerad överlist och sockel, allt i väggens kulör
+function brostpanel(y,W,E,S,N){const m='sovpanel',B=.074;
+  const vagg=(ax,p,s,delar,lucka)=>{const w=(a,b,e,f,q,k=m)=>{const lo=Math.min(p,p+s*q),hi=Math.max(p,p+s*q);ax==='x'?box(k,a,b,y+e,y+f,lo,hi):box(k,lo,hi,y+e,y+f,a,b)},SK='panelskugga',LJ='panelljus',a0=delar[0][0],a1=delar.at(-1)[1],L=[a0];
+    for(const[a,b,n]of delar)for(let i=1;i<=n;i++)L.push(a+(b-a)*i/n);
+    w(a0,a1,0,.888,.005);w(a0,a1,0,.12,.03);w(a0,a1,.12,.126,.027,LJ);w(a0,a1,.126,.138,.0245);w(a0,a1,.138,.143,.0242,SK);w(a0,a1,.143,.215,.024);w(a0,a1,.79,.888,.024);
+    const M=L.map((x,i)=>[i?i===L.length-1?x-B:x-B/2:x,i?i===L.length-1?x:x+B/2:x+B]);for(const[a,b]of M)w(a,b,.215,.79,.024);
+    // kantlist och skuggfog inuti varje spegel: mörk upptill och på ena sidan, ljus nertill
+    for(let i=0;i<M.length-1;i++){const a=M[i][1],b=M[i+1][0],k=.013,t=.006,e=.215,f=.79;w(a,a+t,e,f,.0065,SK);w(b-t,b,e,f,.0065,SK);w(a,b,f-t-.003,f,.0066,SK);w(a,b,e,e+t,.0066,LJ);
+      w(a+t,a+t+k,e+t,f-t-.003,.014);w(b-t-k,b-t,e+t,f-t-.003,.014);w(a+t+k,b-t-k,e+t,e+t+k,.014);w(a+t+k,b-t-k,f-t-.003-k,f-t-.003,.014);
+      const c=a+t+k,d=b-t-k,g=e+t+k,h=f-t-.003-k;w(c,c+.0035,g,h,.0068,SK);w(d-.0035,d,g,h,.0068,SK);w(c,d,h-.005,h,.0069,SK);w(c,d,g,g+.003,.0069,LJ)}
+    for(const[a,b]of lucka?[[a0,lucka[0]],[lucka[1],a1]]:[[a0,a1]]){w(a,b,.856,.868,.0244,SK);w(a,b,.868,.886,.03);w(a,b,.886,.891,.0305,SK);w(a,b,.891,.907,.036);w(a,b,.907,.927,.042)}};
+  vagg('x',N,1,[[W,-2.45,2],[-2.45,-1.435,2],[-1.435,E,3]],[-2.47,-1.415]);vagg('x',S,-1,[[W,-2.455,2],[-2.455,-1.045,3],[-1.045,-.47,1]],[-2.475,-1.025]);vagg('z',W,1,[[N,S,10]]);vagg('z',E,-1,[[-3.92,-3.62,1]])}
 function stoSov(y){const fro=seed,W=-3.15,E=-.02,S=-.63,N=-4.83,H=U1,k='sovvagg',C=z=>roofA(z)-.235;
   for(const[ax,p,s,a0,a1,h]of[['x',S,-1,W,E,[-2.385,-1.115,3.68,4.85]],['x',N,1,W,E,[-2.38,-1.505,3.69,4.855]],['z',W,1,N,S],['z',E,-1,N,S,[MD[0],MD[1],MD[2],MD[3]]]]){
     const w=(m,c,d,e,f,q)=>{if(d-c<.002||f-e<.002)return;const lo=Math.min(p,p+s*q),hi=Math.max(p,p+s*q);ax==='x'?box(m,c,d,e,f,lo,hi):box(m,lo,hi,e,f,c,d)},r=(m,e,f,q)=>{if(!h||h[2]>=f||h[3]<=e)w(m,a0,a1,e,f,q);else{w(m,a0,h[0],e,f,q);w(m,h[1],a1,e,f,q);w(m,h[0],h[1],e,Math.max(e,h[2]),q);w(m,h[0],h[1],Math.min(f,h[3]),f,q)}};
-    r(k,U0,H,.003);r('lack',U0,U0+.1,.014)}
-  for(const[p,s,a,b,c,d]of[[S,-1,-2.385,-1.115,3.68,4.85],[N,1,-2.38,-1.505,3.69,4.855]]){const f=(m,n,e,g)=>box('lack',m,n,e,g,Math.min(p,p+s*.018),Math.max(p,p+s*.018));f(a-.07,a,c,d+.07);f(b,b+.07,c,d+.07);f(a,b,d,d+.07);
-    box('lack',a-.09,b+.09,c-.028,c,Math.min(p-s*.2,p+s*.13),Math.max(p-s*.2,p+s*.13));pipe('lack',V(a-.07,d+.075,p+s*.05),V(b+.07,d+.075,p+s*.05),.034)}
+    r(k,U0,H,.003);r('sovpanel',U0,U0+.1,.014)}
+  brostpanel(y,W,E,S,N);
+  for(const[p,s,a,b,c,d]of[[S,-1,-2.385,-1.115,3.68,4.85],[N,1,-2.38,-1.505,3.69,4.855]]){const f=(m,n,e,g)=>box('sovpanel',m,n,e,g,Math.min(p,p+s*.018),Math.max(p,p+s*.018));f(a-.07,a,c,d+.07);f(b,b+.07,c,d+.07);f(a,b,d,d+.07);
+    box('sovpanel',a-.09,b+.09,c-.028,c,Math.min(p-s*.2,p+s*.13),Math.max(p-s*.2,p+s*.13));pipe('sovpanel',V(a-.07,d+.075,p+s*.05),V(b+.07,d+.075,p+s*.05),.034)}
   // kontinentalsäng utan gavel: ben, klädd stomme, gråblå lakan
   const x0=-3.13,x1=-1.12,z0=-3.32,z1=-1.52,zm=(z0+z1)/2,T=y+.6;for(const x of[x0+.12,(x0+x1)/2,x1-.12])for(const z of[z0+.14,zm,z1-.14])cyl('bjork',x,y,y+.17,z,.03,.036);
   rb('linne',x0,x1-.05,y+.17,y+.4,z0+.03,z1-.03,.03);rb('lakan',x0,x1-.04,y+.38,T-.005,z0+.012,z1-.012,.07);
@@ -1173,10 +1186,10 @@ function stoSov(y){const fro=seed,W=-3.15,E=-.02,S=-.63,N=-4.83,H=U1,k='sovvagg'
     fl=ut+.03*ner+f*(.022*Math.sin(l*13+1)+.012*Math.sin(l*23+2));
     return[Math.min(a,X1)+n[0]*fl,Math.max(y+.02,T+.02+.03*sm(1-(a+2.36)/.3)+.006*Math.sin(a*9+b*6)+.004*Math.sin(b*15-a*7)-ner),zm+Math.max(-B,Math.min(B,b))+n[1]*fl]},24,38);
   {const P=(mat,w,h,th,x,yy,z,l,t=0)=>kudde(mat,w,h,th,new THREE.Matrix4().makeRotationY(Math.PI/2+t).multiply(new THREE.Matrix4().makeRotationX(-l)).setPosition(x,yy,z));
-   P('lakan',.62,.5,.075,-3.0,T+.2,-2.93,.32,.05);P('lakan',.62,.5,.075,-3.0,T+.2,-1.9,.32,-.06);P('lakan',.6,.48,.075,-2.86,T+.19,-2.72,.5,-.1);P('lakan',.6,.48,.075,-2.86,T+.19,-2.1,.5,.12);P('kuddlin',.5,.5,.085,-2.7,T+.2,-2.8,.58,.12);P('kuddlin',.5,.5,.085,-2.7,T+.2,-2.02,.58,-.1)}
+   P('lakan',.62,.5,.075,-2.945,T+.2,-2.93,.32,.05);P('lakan',.62,.5,.075,-2.945,T+.2,-1.9,.32,-.06);P('lakan',.6,.48,.075,-2.86,T+.19,-2.72,.5,-.1);P('lakan',.6,.48,.075,-2.86,T+.19,-2.1,.5,.12);P('kuddlin',.5,.5,.085,-2.7,T+.2,-2.8,.58,.12);P('kuddlin',.5,.5,.085,-2.7,T+.2,-2.02,.58,-.1)}
   // mässingslampa och liten vit hylla på var sida
   for(const[z,s]of[[-1.27,1],[-3.57,-1]]){const X=W+.003,L=y+1.22;pipe('massing',V(X,L,z),V(X+.018,L,z),.04);pipe('massing',V(X+.018,L,z),V(X+.085,L,z),.008);const a=V(X+.09,L+.055,z+s*.0),b=V(X+.115,L-.07,z);add('massing',new THREE.CylinderGeometry(.036,.042,.13,28,1,true),new THREE.Matrix4().makeRotationZ(.2).setPosition(X+.1,L-.005,z));cyl('massing',X+.088,L+.052,L+.06,z,.035);add('laga',new THREE.SphereGeometry(.022,12,9),at(X+.112,L-.045,z));
-   tubG('lack',[[X+.01,L-.03,z],[X+.008,L-.25,z+.012],[X+.008,L-.5,z-.01],[X+.02,L-.66,z]],.003,24);
+   tubG('lack',[[X+.01,L-.03,z],[X+.012,L-.2,z+.008],[X+.047,L-.29,z+.012],[X+.03,L-.42,z],[X+.028,L-.55,z-.01],[X+.03,L-.61,z]],.003,24);
    box('lack',X,X+.3,y+.6,y+.618,z-.17,z+.17);box('lack',X,X+.3,y+.42,y+.438,z-.17,z+.17);box('lack',X,X+.014,y+.42,y+.6,z-.17,z+.17);
    if(s>0){box('bok1',X+.06,X+.24,y+.618,y+.64,z-.1,z+.04);box('passe',X+.07,X+.23,y+.64,y+.658,z-.09,z+.035);box('bok4',X+.06,X+.23,y+.658,y+.682,z-.1,z+.03);rb('black2',X+.1,X+.16,y+.682,y+.71,z-.06,z,.012);box('rocksvart',X+.06,X+.24,y+.438,y+.46,z-.12,z+.0);cyl('ljusbla',X+.15,y+.438,y+.52,z+.09,.042)}else{box('bok2',X+.06,X+.24,y+.618,y+.645,z-.08,z+.06);lathe('klarglas',[[0,.002],[.03,0],[.036,.11]],at(X+.15,y+.645,z),24)}}
   // linnegardin på svart stång
@@ -1234,7 +1247,7 @@ function ovreHall(){inU(()=>{const b='hallbla',D=[3.84,4.605,U0,U0+2.02],L=[2.95
 function sovGarderob(y){const m='sovsnick',X=-.47,B=-.024,z0=-3.62,z1=-.634,H=5.094;box('sovfog',X+.021,B,y+.09,H,z0+.02,z1);box(m,X+.018,B,y,y+.09,z0+.004,z1);box(m,X,B,y,H,z0,z0+.022);box(m,X,X+.03,y+.09,H,z1-.03,z1);box(m,X,X+.03,H-.075,H,z0,z1);
   const a=z0+.025,n=6,w=(z1-.033-a)/n;for(let i=0;i<n;i++){const p=a+i*w+.0015,q=a+(i+1)*w-.0015;ramlucka(m,X,-1,y+.094,y+1.84,p,q);ramlucka(m,X,-1,y+1.843,H-.078,p,q);const k=i%2?p+.035:q-.035;for(const Y of[y+1.0,y+1.89]){pipe('massing',V(X,Y,k),V(X-.018,Y,k),.005);pipe('massing',V(X-.016,Y,k),V(X-.026,Y,k),.013)}}
   // taklist över garderoben och socklist runt gaveln
-  cur='tak';box(m,X-.012,X,H-.02,H+.02,z0-.012,z1);box(m,X-.026,X,H+.02,H+.045,z0-.026,z1);cur='upp';box('lack',X+.004,B,y,y+.1,z0-.012,z0)}
+  cur='tak';box(m,X-.012,X,H-.02,H+.02,z0-.012,z1);box(m,X-.026,X,H+.02,H+.045,z0-.026,z1);cur='upp';box('sovpanel',X+.004,B,y,y+.1,z0-.012,z0)}
 // vinflaska med etikett och kapsyl
 function flask(x,y,z,mat,h,et,kap,r=.038){lathe(mat,[[0,0],[r,0],[r,h*.56],[r*.86,h*.66],[r*.42,h*.77],[r*.38,h*.96],[r*.42,h*.965],[r*.42,h],[0,h]],at(x,y,z),28);if(et)cyl(et,x,y+h*.14,y+h*.42,z,r+.0008);if(kap)cyl(kap,x,y+h*.8,y+h+.001,z,r*.45)}
 // korkskåp på svart stålstativ, med vinet ovanpå och leksaksväskan under
@@ -1448,7 +1461,7 @@ const livPlansch=fri(()=>canvasTex(2048,1024,(c,w,h)=>{const n=512,ruta=(i,b,f)=
 const livMatta=fri(()=>canvasTex(1024,1024,(c,w,h)=>{c.fillStyle='#e9e2d3';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){c.fillStyle=R()>.5?'rgba(255,252,244,.35)':'rgba(170,155,130,.18)';c.fillRect(R()*w,R()*h,rr(2,6),rr(2,5))}
   for(let j=0;j<8;j++)for(let i=0;i<8;i++){const x=(i+.5+(j%2?.25:-.25)+rr(-.2,.2))*128,y=(j+.5+rr(-.22,.22))*128,r=rr(15,23);c.fillStyle='#2b2a33';for(const a of[-w,0,w])for(const b of[-h,0,h]){c.beginPath();for(let k=0;k<14;k++){const t=k/14*6.283,q=r*(.8+.35*brus1(i*31+j*7+k));c.lineTo(x+a+Math.cos(t)*q,y+b+Math.sin(t)*q)}c.fill()}}}));
 function brus1(i){const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v)}
-{const D=THREE.DoubleSide;Object.assign(M,{skrivsnick:S({color:0xd0c9b9,roughness:.55}),jackvagg:S({color:0xabb4a5,roughness:.92}),macskarm:S({color:0xffffff,map:macMap,emissive:0xffffff,emissiveMap:macMap,emissiveIntensity:.35,roughness:.15}),livvagg:S({color:0xc3cbb9,roughness:.93}),livplansch:S({map:livPlansch,roughness:.8}),livmatta:S({map:livMatta,bumpMap:livMatta,bumpScale:1.2,roughness:1}),vinrod:S({color:0x812c37,roughness:.95,side:D}),lila:S({color:0x6b3a66,roughness:.95,side:D}),livskap:S({color:0x4f5d60,roughness:.55}),turkostyll:S({color:0x5fb3a8,roughness:.8,side:D}),lilaglitter:S({color:0x9a5a9c,roughness:.35,metalness:.35,side:D}),rosatyg:S({color:0xe39aa6,roughness:.9,side:D}),guldtyg:S({color:0xb9a36a,roughness:.45,metalness:.3,side:D}),rosagris:S({color:0xe0568a,roughness:.25}),lergods:S({color:0xa8794f,roughness:.8,side:D}),lavaglas:S({color:0xff8a3c,emissive:0xff5a1e,emissiveIntensity:1.3,roughness:.2}),lavagul:S({color:0xffd24a,emissive:0xffb020,emissiveIntensity:1.1,roughness:.3}),livlampa:S({color:0xf6f3ea,roughness:.55,side:D,emissive:0xfff0d8,emissiveIntensity:.12}),disco:S({color:0xdfe5ea,roughness:.12,metalness:1,flatShading:true}),plysch:S({color:0xe9e4da,roughness:1})})}
+{const D=THREE.DoubleSide;Object.assign(M,{panelskugga:S({color:0x9d9585,roughness:.9}),panelljus:S({color:0xe2dccf,roughness:.7}),sovpanel:S({color:0xd0c9b9,roughness:.62}),skrivsnick:S({color:0xd0c9b9,roughness:.55}),jackvagg:S({color:0xabb4a5,roughness:.92}),macskarm:S({color:0xffffff,map:macMap,emissive:0xffffff,emissiveMap:macMap,emissiveIntensity:.35,roughness:.15}),livvagg:S({color:0xc3cbb9,roughness:.93}),livplansch:S({map:livPlansch,roughness:.8}),livmatta:S({map:livMatta,bumpMap:livMatta,bumpScale:1.2,roughness:1}),vinrod:S({color:0x812c37,roughness:.95,side:D}),lila:S({color:0x6b3a66,roughness:.95,side:D}),livskap:S({color:0x4f5d60,roughness:.55}),turkostyll:S({color:0x5fb3a8,roughness:.8,side:D}),lilaglitter:S({color:0x9a5a9c,roughness:.35,metalness:.35,side:D}),rosatyg:S({color:0xe39aa6,roughness:.9,side:D}),guldtyg:S({color:0xb9a36a,roughness:.45,metalness:.3,side:D}),rosagris:S({color:0xe0568a,roughness:.25}),lergods:S({color:0xa8794f,roughness:.8,side:D}),lavaglas:S({color:0xff8a3c,emissive:0xff5a1e,emissiveIntensity:1.3,roughness:.2}),lavagul:S({color:0xffd24a,emissive:0xffb020,emissiveIntensity:1.1,roughness:.3}),livlampa:S({color:0xf6f3ea,roughness:.55,side:D,emissive:0xfff0d8,emissiveIntensity:.12}),disco:S({color:0xdfe5ea,roughness:.12,metalness:1,flatShading:true}),plysch:S({color:0xe9e4da,roughness:1})})}
 function livsRum(y){const fro=seed,W=.28,E=3.84,N=-3.575,So=-.27,H=U1-.004,t=.003;
   // väggar med hål för fönster och dörrar, och vita socklar
   const vagg=(ax,p,s,a0,a1,hal)=>{const w=(m,a,b,e,f,q)=>{if(b-a<.002||f-e<.002)return;const lo=Math.min(p,p+s*q),hi=Math.max(p,p+s*q);ax==='x'?box(m,a,b,e,f,lo,hi):box(m,lo,hi,e,f,a,b)};
@@ -1483,7 +1496,7 @@ function livsRum(y){const fro=seed,W=.28,E=3.84,N=-3.575,So=-.27,H=U1-.004,t=.00
   ullmatta(1.45,3.05,-2.2,-1.15,y,'livmatta');
   // skrivbord vid fönstret, stol och tre hyllor på väggen intill
   rb('lack',.3,1.72,y+.72,y+.75,-.89,-.29,.006);for(const x of[.42,1.6])for(const s of[-1,1]){pipe('bjork',V(x,y,-.59+s*.25),V(x,y+.72,-.59+s*.13),.017);if(s>0)for(const h of[.2,.5])pipe('bjork',V(x,y+h,-.59-.25+h*.165),V(x,y+h,-.59+.25-h*.165),.012)}
-  stol(1.08,-1.0,Math.PI,y,'bjork','linne');
+  stol(1.08,-.98,0,y,'bjork','linne');
   for(const[i,h]of[1.24,1.55,1.86].entries()){box('lack',W+t,W+.22,y+h,y+h+.02,-1.1,-.32);for(const z of[-1.0,-.42])box('lack',W+t,W+.17,y+h-.07,y+h,z-.008,z+.008);
     if(i===0){rb('lila',W+.02,W+.2,y+h+.02,y+h+.14,-.62,-.36,.008);for(let k=0;k<9;k++)box(['bok1','rosatyg','lila','bok3','rosagris','bok2'][k%6],W+.03,W+.17,y+h+.02,y+h+.02+rr(.15,.21),-1.07+k*.045,-1.07+k*.045+.038)}
     if(i===1){rb('lergods',W+.02,W+.2,y+h+.02,y+h+.17,-.64,-.36,.008);rb('kartgra',W+.03,W+.18,y+h+.02,y+h+.13,-.84,-.69,.008);for(let k=0;k<5;k++)box(['bok2','lila','bok1'][k%3],W+.03,W+.19,y+h+.02+k*.024,y+h+.042+k*.024,-1.07,-.9)}
@@ -1827,7 +1840,7 @@ function turVisa(){const f=Math.min(tur.t,tur.langd)*TF,i=Math.min(tur.P.length-
   for(const m of speglar)m.visible=m.nara(camera.position);
   turDorrar(tur.t);let j=0;tur.kap.forEach((q,m)=>{if(tur.t>=q.t-.01)j=m});if(j!==tur.j){tur.j=j;$('tnamn').textContent=tur.kap[j].s}
   if(document.activeElement!==$('tspol')||tur.spela)$('tspol').value=tur.t/tur.langd*1000;dirty=2}
-function turSpela(v){if(v&&tur.t>=tur.langd-.02)tur.t=0;tur.spela=v;tur.sist=performance.now();$('tpaus').textContent=v?'Pausa':tur.t>=tur.langd-.02?'Börja om':'Fortsätt';$('ttips').textContent=v?'Dra i bilden för att pausa och se dig om':'Dra åt valfritt håll för att se dig om 360 grader';if(v)tur.dy-=Math.round(tur.dy/2/Math.PI)*2*Math.PI;dirty=2}
+function turSpela(v){if(v&&tur.t>=tur.langd-.02)tur.t=0;tur.spela=v;tur.sist=performance.now();$('tpaus').textContent=v?'Pausa':tur.t>=tur.langd-.02?'Börja om':'Fortsätt';$('ttips').textContent=v?'':'Dra åt valfritt håll för att se dig om 360 grader';if(v)tur.dy-=Math.round(tur.dy/2/Math.PI)*2*Math.PI;dirty=2}
 function turSteg(){const nu=performance.now(),dt=Math.min(.1,(nu-tur.sist)/1000);tur.sist=nu;if(!tur.spela)return;
   // efter en paus vrids blicken tillbaka innan promenaden går vidare
   const k=Math.exp(-dt*5);tur.dy*=k;tur.dp*=k;if(Math.hypot(tur.dy,tur.dp)<.12)tur.t+=dt;if(tur.t>=tur.langd){tur.t=tur.langd;turSpela(false)}turVisa()}
