@@ -816,7 +816,7 @@ for(let i=0;i<7;i++){const z=6+i*.68;bush(-4,hgt(-4,z),z,.27,.38+.16*((i*.618)%1
 for(let i=0;i<5;i++){const x=-3.8+i*.5;bush(x,hgt(x,10.3),10.32,.26,.5+.3*((i*.618)%1),{n:380,k:5,leaf:[.06,.12]})}
 
 // träd som grenar sig
-function grow(p,d,len,r,depth,o){const n=2,pts=[p];let q=p,v=d.clone();for(let i=0;i<n;i++){v.add(V(rr(-.14,.14),rr(-.03,.12),rr(-.14,.14))).normalize();const e=q.clone().addScaledVector(v,len/n);pipe('cherrybark',q,e,r*(1-.22*i));q=e;pts.push(e)}
+function grow(p,d,len,r,depth,o){const n=2,pts=[p];let q=p,v=d.clone();for(let i=0;i<n;i++){v.add(V(rr(-.14,.14),rr(-.03,.12),rr(-.14,.14))).normalize();const e=q.clone().addScaledVector(v,len/n);pipe('cherrybark',q,e,r*(1-.22*i));if(o.G)for(let k=0;k<6;k++)o.G.push([q.clone().lerp(e,k/6),depth]);q=e;pts.push(e)}
   if(depth<=1)for(let i=0;i<o.n;i++){const t=Math.pow(R(),.7)*n,k=Math.min(n-1,Math.floor(t)),c=pts[k].clone().lerp(pts[k+1],t-k),j=o.j;const a=[c.x+rr(-j,j),c.y+rr(-j,j),c.z+rr(-j,j)];(R()<o.f?o.F:o.L).push([...a,rr(...o.s),rr(.8,1.15)])}
   if(!depth)return;const m=o.br[depth-1],a0=R()*6.3;for(let i=0;i<m;i++){const a=a0+i*6.283/m+rr(-.35,.35),u=Math.abs(v.y)>.9?V(1,0,0):V(0,1,0),s=v.clone().cross(u).normalize(),w=s.clone().cross(v),sp=rr(.55,.95),nd=v.clone().multiplyScalar(i?.8:1.3).addScaledVector(s,Math.cos(a)*sp).addScaledVector(w,Math.sin(a)*sp).normalize();
     nd.y=Math.max(nd.y,-.12)+.08;grow(pts[n-(i%2&&depth<3?1:0)],nd.normalize(),len*rr(.62,.8),r*.58,depth-1,o)}}
@@ -826,12 +826,17 @@ function grow(p,d,len,r,depth,o){const n=2,pts=[p];let q=p,v=d.clone();for(let i
 {const o={n:22*dens,j:.16,s:[.08,.14],f:0,L:[],F:[],br:[3,3,3]},x=-9.2,z=21.6,b=hgt(x,z);for(let i=0;i<4;i++){const a=i*1.57+.5;grow(V(x,b,z),V(Math.cos(a)*.6,.9,Math.sin(a)*.5).normalize(),1.35,.055,3,o)}som('trad',()=>leaves(o.L,.17,.24,.25,.38,.3,.45))}
 
 // det stora körsbärsträdet i blom
+const risP=[];
 cur='cherry';
-{const o={n:(small?80:190),j:.16,s:[.065,.125],f:.38,L:[],F:[],br:[3,3,4]},x=2.35,z=11.3,b=hgt(x,z);
+{const o={G:[],n:(small?80:190),j:.16,s:[.065,.125],f:.38,L:[],F:[],br:[3,3,4]},x=2.35,z=11.3,b=hgt(x,z);
  pipe('cherrybark',V(x,b-.2,z),V(x+.03,b+.75,z),.2);pipe('cherrybark',V(x+.03,b+.7,z),V(x+.02,b+1.55,z),.17);add('cherrybark',new THREE.CylinderGeometry(.2,.3,.3,14),at(x,b+.1,z));add('soil',new THREE.CylinderGeometry(.55,.6,.03,20),at(x,b+.02,z));
  for(let i=0;i<8;i++){const a=i*.785+rr(-.2,.2),up=i%2?.75:.32;grow(V(x+.02,b+1.1+.06*i,z),V(Math.cos(a),up,Math.sin(a)).normalize(),1.75,.085,3,o)}
  for(let i=0;i<3;i++){const a=i*2.09;grow(V(x+.02,b+1.5,z),V(Math.cos(a)*.3,1,Math.sin(a)*.3).normalize(),2.15,.1,3,o)}
- const lo=q=>q[1]>b+1.35&&q[2]>7.95;o.F.forEach(q=>q[3]*=.72);som('trad',()=>leaves(o.L.filter(lo),.145,.225,.26,.42,.42,.58));som('varblom',()=>leaves(o.F.filter(lo),.08,.16,.85,.96,.08,.2))}
+ const lo=q=>q[1]>b+1.35&&q[2]>7.95;o.F.forEach(q=>q[3]*=.72);som('trad',()=>leaves(o.L.filter(lo),.145,.225,.26,.42,.42,.58));som('varblom',()=>leaves(o.F.filter(lo),.08,.16,.85,.96,.08,.2));
+ // två rislampor på vintern: varje lampa hängs i den gren närmast önskad plats där klotet går fritt från andra grenar
+ M.ris=S({color:0xf6f0e4,roughness:.9,emissive:0xffffff,emissiveIntensity:.5,emissiveMap:fri(()=>canvasTex(64,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#e2a869');g.addColorStop(.4,'#ffdca6');g.addColorStop(.62,'#ffe6ba');g.addColorStop(1,'#eab878');c.fillStyle=g;c.fillRect(0,0,w,h);for(let y=6;y<h;y+=15){c.fillStyle='rgba(120,70,25,.38)';c.fillRect(0,y,w,2.5)}}))});
+ lost('rislampor',()=>{for(const[tx,ty,tz,rad,sn]of[[.75,3.35,9.7,.215,.385],[3.75,3.0,9.9,.165,.465]]){const T=V(tx,b+ty,tz);let bast=null,bd=9;for(const[q,dj]of o.G){const d=q.distanceTo(T);if(dj>2||dj<1||d>bd)continue;const c=q.clone().add(V(0,-sn-rad,0));if(c.y-rad<b+1.35||o.G.some(([k])=>k.distanceTo(c)<rad+.07))continue;bast=q;bd=d}
+   const q=bast??T,c=q.clone().add(V(0,-sn-rad,0));pipe('black',q,c.clone().add(V(0,rad*.93,0)),.004);add('ris',new THREE.SphereGeometry(rad,40,28,0,6.2832,.2,2.74).scale(1,.94,1),at(c.x,c.y,c.z));for(const e of[-1,1])add('black',new THREE.TorusGeometry(rad*.2,.004,6,28).rotateX(Math.PI/2),at(c.x,c.y+e*rad*.92,c.z));risP.push(c)}});root.cherry.add(root.rislampor)}
 
 /* rabattens järn och parasoll */
 cur='garden';
@@ -1686,7 +1691,7 @@ const snoM=S({color:0xf3f6fa,roughness:.78});
  g.deleteAttribute('color');g.computeVertexNormals();const m=new THREE.Mesh(g,snoM);m.receiveShadow=true;m.name='sno:mark';root.sno.add(m)}
 const snoLager=[];
 function snoPa(){let idag=false;const inne=(x,y,z)=>y<5.45&&y>-.5&&((x>.02&&x<X1-.02&&z>ZN+.02&&z<-.02)||(!idag&&x>XW+.02&&x<.1&&z>ZA+.02&&z<ZS-.02)||(x>X1-.1&&x<X2-.02&&z>ZN&&z<-.02&&y<2.6)||(x>4.9&&x<6.8&&z>-.05&&z<.8&&y<2.5));
-  const hoppa=new Set(['glass','pebble','asphalt','vagkant','gjutjarn','gatlins','grannljus','gravel','soil','snitt','vagg','inner','lamp','bulb','slinga','globe','stjarna','stjarnrod','carglass','parkett','skiffer','paver']);
+  const hoppa=new Set(['glass','pebble','asphalt','vagkant','gjutjarn','gatlins','grannljus','gravel','soil','snitt','vagg','inner','lamp','bulb','slinga','globe','stjarna','stjarnrod','ris','carglass','parkett','skiffer','paver']);
   const a=V(),b=V(),c=V(),n=V(),e=V();
   for(const k in root){if(k==='sno'||k==='host'||k==='varen')continue;idag=/I$/.test(k);const P=[];
     for(const o of root[k].children){if(!o.name.includes(':')||hoppa.has(o.name.split(':')[1]))continue;const p=o.geometry.attributes.position;
@@ -1697,7 +1702,7 @@ function snoPa(){let idag=false;const inne=(x,y,z)=>y<5.45&&y>-.5&&((x>.02&&x<X1
     if(!P.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.computeVertexNormals();const m=new THREE.Mesh(g,snoM);m.castShadow=m.receiveShadow=true;m.name='sno';m.visible=false;root[k].add(m);snoLager.push(m)}}
 snoPa();
 for(const k in dorrar){const d=dorrar[k];for(const o of root[k].children)o.geometry.translate(-d.p.x,-d.p.y,-d.p.z);root[k].position.copy(d.p)}
-const gataU={ljus:{value:0},slit:{value:1},slitMap:{value:slitMap}};
+const gataU={ljus:{value:0},slit:{value:1},slitMap:{value:slitMap},ris:{value:risP.map(c=>new THREE.Vector4(c.x,c.y,c.z,0))}};
 // lövens färg och mängd
 const VATA=[['asphalt',.62,.38],['pebble',.74,.6],['deck',.72,.45],['stone',.72,.45],['roof',.9,.3],['paver',.75,.45],['concrete',.8,.5]].filter(q=>M[q[0]]);
 const nollM=new THREE.Matrix4().makeScale(0,0,0);
@@ -1778,14 +1783,16 @@ scene.fog=new THREE.Fog(0xaebfce,60,190);
 const sun=new THREE.DirectionalLight(0xffffff,4);sun.castShadow=true;sun.shadow.mapSize.set(small?2048:4096,small?2048:4096);
 Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:110});sun.shadow.bias=-.0002;sun.shadow.normalBias=.025;sun.shadow.radius=2.2;scene.add(sun,sun.target);sun.target.position.set(0,0,0);
 // gatlampornas sken räknas direkt i ytornas shader: bara de två närmaste lamporna på varje gata, så det kostar nästan inget
-const gatGLSL=`uniform float uGatljus;
+const gatGLSL=`uniform float uGatljus;uniform vec4 uRis[2];
+float risSken(vec3 p,vec3 n){float s=0.;for(int k=0;k<2;k++){vec3 d=uRis[k].xyz-p;float q=dot(d,d),r=sqrt(q);s+=uRis[k].w*max(dot(n,d/r),0.)*(1.-smoothstep(3.5,8.,r))/(q+.12);}return s;}
 float gatLampa(vec3 p,vec3 n,vec3 l){vec3 d=l-p;float q=dot(d,d),r=sqrt(q);d/=r;return max(dot(n,d),0.)*smoothstep(-.05,.45,d.y)*(1.-smoothstep(9.,19.,r))/(q+3.);}
 float gatSken(vec3 p,vec3 n){float s=0.;if(p.z>0.){float i=clamp(floor((p.x+86.6)/24.),0.,6.);for(int k=0;k<2;k++)s+=gatLampa(p,n,vec3(-86.6+24.*(i+float(k)),4.,19.15));}
  if(p.x<-17.&&p.x>-57.){float i=clamp(floor((p.z+54.)/24.),0.,1.);for(int k=0;k<2;k++)s+=gatLampa(p,n,vec3(-36.85,4.1,-54.+24.*(i+float(k))));}return s;}
 vec3 varldsPos(vec3 v){return cameraPosition-(vec4(v,0.)*viewMatrix).xyz;}
 `;
-const gatSkin=sh=>{sh.uniforms.uGatljus=gataU.ljus;sh.fragmentShader=sh.fragmentShader.replace('void main() {',gatGLSL+'void main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-if(uGatljus>0.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*uGatljus*gatSken(varldsPos(vViewPosition),normalize((vec4(normal,0.)*viewMatrix).xyz));`)};
+const gatSkin=sh=>{sh.uniforms.uGatljus=gataU.ljus;sh.uniforms.uRis=gataU.ris;sh.fragmentShader=sh.fragmentShader.replace('void main() {',gatGLSL+'void main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+if(uGatljus>0.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.44)*uGatljus*gatSken(varldsPos(vViewPosition),normalize((vec4(normal,0.)*viewMatrix).xyz));
+if(uRis[0].w>0.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.46)*risSken(varldsPos(vViewPosition),normalize((vec4(normal,0.)*viewMatrix).xyz));`)};
 const asfSkin=sh=>{gatSkin(sh);sh.uniforms.uSlit=gataU.slit;sh.uniforms.uSlitMap=gataU.slitMap;sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float uSlit;uniform sampler2D uSlitMap;\nvoid main() {').replace('#include <map_fragment>',`#include <map_fragment>
 {vec3 p=varldsPos(vViewPosition);bool Z=p.z>15.6;float b=Z?4.:3.4;vec2 u=Z?vec2(p.x/48.,(p.z-15.6)/4.):vec2(p.z/48.+.37,(p.x+39.6)/3.4);
  bool kors=Z?(abs(p.x+37.9)<4.8&&p.z<17.6):p.z>12.55;
@@ -1793,7 +1800,7 @@ const asfSkin=sh=>{gatSkin(sh);sh.uniforms.uSlit=gataU.slit;sh.uniforms.uSlitMap
  float t=p.x+p.z,e=min(u.y,1.-u.y)*b,k=.035+.02*sin(t*3.1)+.018*sin(t*8.7+1.3)+.012*sin(t*21.);
  if(!kors&&e<k)discard;
  float s=kors?1.:textureGrad(uSlitMap,u,gx,gy).g*4.63;diffuseColor.rgb*=mix(1.,s,uSlit);}`)};
-{const klar=new Set();for(const k of['site','env','green','host','varen','sno'])root[k]?.traverse(o=>{const m=o.material;if(!m||!m.isMeshStandardMaterial||klar.has(m))return;klar.add(m);m.onBeforeCompile=m===M.asphalt?asfSkin:gatSkin;m.customProgramCacheKey=()=>m===M.asphalt?'asfalt':'gata'})}
+{const klar=new Set();for(const k of['site','env','green','cherry','host','varen','sno'])root[k]?.traverse(o=>{const m=o.material;if(!m||!m.isMeshStandardMaterial||klar.has(m))return;klar.add(m);m.onBeforeCompile=m===M.asphalt?asfSkin:gatSkin;m.customProgramCacheKey=()=>m===M.asphalt?'asfalt':'gata'})}
 const lights=[[-2.9,1.5,-2.08],[.7,1.1,-4.6],[-2.9,3.88,-3.57],[3.5,4.0,-1.6],[4.12,1.4,-6.98],[.55,3.5,-6.17],[5.8,2.15,.38],[3.2,1.1,2.1],[-5.3,.95,-1.3],
  [6.1,1.12,-4.27],[2.5,1.05,-1.9],[5.42,1.12,-6.02],[-2.9,3.88,-1.27],[4.8,3.72,-4.65],[4.8,3.82,-7.2],[2.64,.68,-4.38]].map(p=>{const l=new THREE.PointLight(0xffb566,0,7,1.6);l.position.set(...p);scene.add(l);return l});
 
@@ -1821,7 +1828,7 @@ function setSun(){const t=+$('time').value,A=ARSTID[sasong],G=A.gra,off=sasong==
   scene.fog.color.setRGB(.56,.66,.76).lerp(new THREE.Color(.55,.585,.625),G).lerp(new THREE.Color(.5,.36,.32),gl*.7*(1-G*.75)).multiplyScalar(.02+.98*dl);
   const nt=1-sm((el/D+3)/9);const mys=tur.on?Math.max(nt,.45):nt;lights.forEach((l,i)=>l.intensity=i===6?nt*5:i===7?nt*6:i===8?nt*4:mys*[2.6,1.8,1.5,1.7,1.5,1.7,0,0,0,1.5,1.3,.8,1.5,1.4,1.3,1.5][i]);{const pa=t>=17;M.slinga.emissiveIntensity=pa?3.2+2.5*nt:0;for(const l of slingL)l.intensity=pa?.4+2.3*nt:0;sken.visible=pa;skenM.opacity=.14+.86*nt;
     // gatlamporna och grannarnas fönster: efter kl. 17, och även annars när det är mörkt ute
-    const gl2=pa||nt>.35,fo=pa||(t>12&&nt>.35);gataU.ljus.value=gl2?(3+58*nt)*(sasong==='vinter'?.5:1):0;M.gatlins.emissiveIntensity=gl2?2.4+5*nt:0;gatSken.visible=gl2;gatSkenM.opacity=.16+.6*nt;M.grannljus.emissiveIntensity=fo?.75+.75*nt:0}{const jul=sasong==='vinter',l=lights[10];root.julstjarna.visible=jul;root.matlampa.visible=!jul;root.bagstjarna.visible=jul;root.klotlampa.visible=!jul;M.stjarnrod.emissiveIntensity=.5+.4*nt;lights[8].color.setHex(jul?0xffa070:0xffb566);if(jul)lights[8].intensity=nt*1.5;M.stjarna.emissiveIntensity=.62+.2*mys;l.color.setHex(jul?0xff9a50:0xffb566);jul?l.position.set(2.515,1.84,-2.07):l.position.set(2.5,1.05,-1.9);if(jul)l.intensity=.35+.75*mys}M.inner.emissiveIntensity=nt*.05;M.vagg.emissiveIntensity=M.bokgra.emissiveIntensity=nt*.03;M.skarm.emissiveIntensity=.05+mys*1.5;M.gardin.emissiveIntensity=.3*dl;M.bomull.emissiveIntensity=.2*dl;M.eld.emissiveIntensity=1.2+mys*1.6;M.eld2.emissiveIntensity=1.8+mys*2.4;M.laga.emissiveIntensity=.05+mys*4;M.solsken.opacity=.06+mys*.6;M.lamp.emissiveIntensity=.15+nt*5;M.bulb.emissiveIntensity=.25+nt*6;M.globe.emissiveIntensity=.05+nt*1.6;
+    const gl2=pa||nt>.35,fo=pa||(t>12&&nt>.35);gataU.ljus.value=gl2?(3+58*nt)*(sasong==='vinter'?.5:1):0;M.gatlins.emissiveIntensity=gl2?2.4+5*nt:0;gatSken.visible=gl2;gatSkenM.opacity=.16+.6*nt;M.grannljus.emissiveIntensity=fo?.75+.75*nt:0}{const jul=sasong==='vinter',l=lights[10];root.julstjarna.visible=jul;root.matlampa.visible=!jul;root.bagstjarna.visible=jul;root.rislampor.visible=jul;M.ris.emissiveIntensity=.5+.5*nt;for(const v of gataU.ris.value)v.w=jul&&$('cherry').checked?1.5*nt:0;root.klotlampa.visible=!jul;M.stjarnrod.emissiveIntensity=.5+.4*nt;lights[8].color.setHex(jul?0xffa070:0xffb566);if(jul)lights[8].intensity=nt*1.5;M.stjarna.emissiveIntensity=.62+.2*mys;l.color.setHex(jul?0xff9a50:0xffb566);jul?l.position.set(2.515,1.84,-2.07):l.position.set(2.5,1.05,-1.9);if(jul)l.intensity=.35+.75*mys}M.inner.emissiveIntensity=nt*.05;M.vagg.emissiveIntensity=M.bokgra.emissiveIntensity=nt*.03;M.skarm.emissiveIntensity=.05+mys*1.5;M.gardin.emissiveIntensity=.3*dl;M.bomull.emissiveIntensity=.2*dl;M.eld.emissiveIntensity=1.2+mys*1.6;M.eld2.emissiveIntensity=1.8+mys*2.4;M.laga.emissiveIntensity=.05+mys*4;M.solsken.opacity=.06+mys*.6;M.lamp.emissiveIntensity=.15+nt*5;M.bulb.emissiveIntensity=.25+nt*6;M.globe.emissiveIntensity=.05+nt*1.6;
   for(const m of rumM)m.envMapIntensity=.06+.5*dl;renderer.toneMappingExposure=.82+.5*(1-dl);
   $('tval').textContent=String(Math.floor(t)).padStart(2,'0')+':'+String(Math.round(t%1*60)).padStart(2,'0');
   renderer.shadowMap.needsUpdate=true;dirty=4}
@@ -1877,7 +1884,7 @@ function namn(){for(const o of rum){const on=val.niva===o.n&&(!o.utb||o.utb===va
 $('season').onclick=e=>{const k=e.target.dataset.k;if(!k)return;press($('season'),e.target);sasong=k;day=ARSTID[k].dag;$('vader').textContent=ARSTID[k].text;farga();faglar(k==='var'||k==='sommar');for(const n in M)M[n].needsUpdate=true;vader.satt(ARSTID[k].ned);setSun()};
 $('time').oninput=setSun;
 $('spin').onchange=e=>{controls.autoRotate=e.target.checked;dirty=4};
-for(const k of['env','green','garden','cherry'])$(k).onchange=e=>{root[k].visible=e.target.checked;renderer.shadowMap.needsUpdate=true;dirty=4};
+for(const k of['env','green','garden','cherry'])$(k).onchange=e=>{root[k].visible=e.target.checked;if(k==='cherry')setSun();renderer.shadowMap.needsUpdate=true;dirty=4};
 controls.addEventListener('change',()=>dirty=Math.max(dirty,2));renderer.domElement.addEventListener('pointerdown',()=>fly=null);renderer.domElement.addEventListener('wheel',()=>fly=null,{passive:true});
 if(innerWidth<700)document.querySelector('#panel details').open=false;
 
