@@ -252,7 +252,7 @@ const M={
   grannljus:S({color:0x59605f,roughness:.08,metalness:.3,emissive:0xffffff,emissiveMap:rumLjus,emissiveIntensity:0}),
   gravel:S({color:0xc9c3b6,map:gravelMap,roughness:1}),
 };
-const woody=new Set(['klaff','skapal','deck','wood','fence','floor','brown','greyfence','parkett','ek','gradeck','gratra']), plast=new Set(['kork','klinker','terrazzo','mur','plinth','concrete','bank','kakel']);
+const woody=new Set(['teak','klaff','skapal','deck','wood','fence','floor','brown','greyfence','parkett','ek','gradeck','gratra']), plast=new Set(['kork','klinker','terrazzo','mur','plinth','concrete','bank','kakel']);
 
 /* ---------- geometrisamlare ---------- */
 const root={}; const bins={};
@@ -449,32 +449,51 @@ variant='N';{const a=-3.43,b=-.02;const planks=(y,z0,z1,n)=>{const w=(z1-z0)/n;f
  for(const x of[a+.03,b-.05]){box('deck',x,x+.03,-1.2,-.115,ZS,.64);for(let i=0;i<5;i++)box('deck',x,x+.03,-1.3,-.115-(i+1)*.163,.62+i*.3,.94+i*.3)}}variant='';
 
 /* ---------- altan i norr ---------- */
+// altanen kan växa 1 meter bakåt (se altan): altkant = framkanten som flyttas, altmer = den nya metern, altsparr/altlina = pergolans sparrar och ljusslinga som förlängs
 const DX0=-3.48,DX1=3.65,DZ=-9.97,DY=-.04;
-for(let z=DZ;z<ZA-.05;z+=.118){const e=Math.min(z+.111,ZA-.01);box('deck',DX0,z<ZN-.05?DX1:-.03,DY-.03,DY,z,e)}
-box('deck',DX0+.05,DX1-.05,-.3,DY-.05,DZ+.05,ZN-.1);
-for(let y=DY-.03;y>-1.25;y-=.125){box('deck',DX0,DX1,y-.119,y,DZ-.022,DZ);variant='N';box('deck',DX0-.022,DX0,y-.119,y,DZ-.022,-8.47);box('deck',DX0-.022,DX0,y-.119,y,-6.72,ZA);variant='';}
+// nordvästra hörnet är avskuret i 45 grader (HL längs varje sida) och där går en sexkantig trappa ner till gruset; DK = där den flyttbara delen börjar
+const HL=9*.118,DK=DZ+HL,HX=DX0+HL/2,HZ=DZ+HL/2,HR=HL/Math.SQRT2,HS=.174;
+for(let i=9,z=DK;z<ZA-.05;i++,z=DZ+i*.118){const e=Math.min(z+.111,ZA-.01);box('deck',DX0,z<ZN-.05?DX1:-.03,DY-.03,DY,z,e)}
+box('deck',DX0+.05,DX1-.05,-.3,DY-.05,DK,ZN-.1);
+for(let y=DY-.03;y>-1.25;y-=.125){variant='N';box('deck',DX0-.022,DX0,y-.119,y,DK-.022,ZA);variant=''}
+// brädbit med fyra fria hörn [x,z], och stående bräda mellan två punkter
+function brada(mat,P,y,t){const[a,b,,d]=P,L=Math.hypot(b[0]-a[0],b[1]-a[1]),W=Math.hypot(d[0]-a[0],d[1]-a[1]);if((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])<0)P=[P[1],P[0],P[3],P[2]];
+  const g=bgeo(mat,Math.max(L,.3),t,W),p=g.attributes.position;for(let i=0;i<p.count;i++){const q=P[p.getZ(i)<0?(p.getX(i)<0?0:1):(p.getX(i)<0?3:2)];p.setXYZ(i,q[0],y-t/2+p.getY(i),q[1])}g.computeVertexNormals();add(mat,g)}
+function sida(a,b,y0,y1){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);add('deck',bgeo('deck',L,y1-y0,.022),new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx)).setPosition((a[0]+b[0])/2,(y0+y1)/2,(a[1]+b[1])/2))}
+lost('altkant',()=>{for(let i=0;i<9;i++){const z=DZ+i*.118,e=z+.111,f=q=>DX0+Math.max(0,HL-(q-DZ));brada('deck',[[f(z),z],[DX1,z],[DX1,e],[f(e),e]],DY,.03)}
+  box('deck',DX0+HL,DX1-.05,-.3,DY-.05,DZ+.05,DK+.03);brada('deck',[[DX0+HL-.02,DZ+.07],[DX0+HL,DZ+.07],[DX0+HL,DK+.03],[DX0+.08,DK+.03]],DY-.05,.24);
+  for(let y=DY-.03;y>-1.25;y-=.125)box('deck',DX0+HL,DX1,y-.119,y,DZ-.022,DZ);
+  // trappan: översta steget är en halv sexkant mot det avskurna hörnet, de två nedre går runt den; en plan sida rakt ut åt nordväst
+  const H=R0=>[...Array(6)].map((_,k)=>{const a=(15+k*60)*Math.PI/180;return[HX+Math.cos(a)*R0,HZ+Math.sin(a)*R0]}),steg=.335;
+  const c0=[DX0,DK],c1=[DX0+HL,DZ];for(let k=0;k<2;k++)sida(c0,c1,DY-.03-(k+1)*.087+.003,DY-.03-k*.087);
+  const P=(t,u)=>[HX-(t+u)*Math.SQRT1_2,HZ-(t-u)*Math.SQRT1_2],RA=HR+.03,ap=RA*.866;for(let i=0;i<5;i++){const a=-.03+i*(ap+.03)/5,b=-.03+(i+1)*(ap+.03)/5-.006,f=t=>RA-Math.max(t,0)*.5774;brada('deck',[P(a,-f(a)),P(a,f(a)),P(b,f(b)),P(b,-f(b))],DY-HS,.03)}
+  for(let i=1;i<=3;i++){const R1=HR+steg*(i-1),y=DY-i*HS,ut=H(R1+.03),mi=H(R1-steg*.5+.014),mi2=H(R1-steg*.5+.006),inn=H(R1-steg-.03),rs=H(R1);
+   for(let k=0;k<6;k++){const n=(k+1)%6;if(k===0)continue;if(i>1){brada('deck',[mi[k],mi[n],ut[n],ut[k]],y,.03);brada('deck',[inn[k],inn[n],mi2[n],mi2[k]],y,.03)}const b=i<3?y-HS:-1.2;for(let q=y-.03;q>b+.02;q-=i<3?.072:.12)sida(rs[k],rs[n],Math.max(b,q-(i<3?.069:.116)),q)}}});
 // räcke
 function rail(p,q,skipA,skipB){const d=q.clone().sub(p),L=Math.hypot(d.x,d.z),n=Math.max(1,Math.round(L/1.02)),at=(t,y)=>V(p.x+d.x*t,p.y+d.y*t+y,p.z+d.z*t);
   for(let i=skipA?1:0;i<=n-(skipB?1:0);i++){const b=at(i/n,0);box('wood',b.x-.035,b.x+.035,b.y-.05,b.y+1.06,b.z-.035,b.z+.035)}
   beam('wood',at(0,1.08),at(1,1.08),.12,.035);beam('wood',at(0,.1),at(1,.1),.045,.045);beam('wood',at(0,1.03),at(1,1.03),.03,.06);
   const k=Math.round(L/.098);for(let i=1;i<k;i++){const b=at(i/k,0);box('wood',b.x-.014,b.x+.014,b.y+.09,b.y+1.04,b.z-.014,b.z+.014)}}
-rail(V(DX1-.1,DY,DZ+.05),V(DX0+.05,DY,DZ+.05));variant='N';rail(V(DX0+.05,DY,DZ+.05),V(DX0+.05,DY,-8.42),true);rail(V(DX0+.05,DY,-6.77),V(DX0+.05,DY,ZA-.05));variant='';
+lost('altkant',()=>{rail(V(DX1-.1,DY,DZ+.05),V(DX0+HL+.05,DY,DZ+.05));box('wood',DX0+.016,DX0+.084,DY-.04,DY+1.059,DK+.016,DK+.084)});variant='N';rail(V(DX0+.05,DY,DK+.05),V(DX0+.05,DY,ZA-.05));variant='';
 // ljusslinga på räckets insida, under överliggaren; tänds klockan 17 (se setSun)
-let sling;const slingP=[],slingS=[];{const lamp=p=>{pipe('black',p,p.clone().add(V(0,-.045,0)),.014);const q=p.clone().add(V(0,-.078,0));add('slinga',new THREE.SphereGeometry(.027,14,12).scale(1,1.3,1),new THREE.Matrix4().setPosition(q));slingP.push(q);slingS.push(variant)};
+let sling;const slingP=[],slingS=[];{const lamp=p=>{pipe('black',p,p.clone().add(V(0,-.045,0)),.014);const q=p.clone().add(V(0,-.078,0));add('slinga',new THREE.SphereGeometry(.027,14,12).scale(1,1.3,1),new THREE.Matrix4().setPosition(q));slingP.push(q);slingS.push(cur==='altkant'?'K':cur==='altmer'?'M':variant)};
  sling=(a,b)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/.39)),f=t=>a.clone().lerp(b,t);for(let i=0;i<n;i++){const p=f(i/n),q=f((i+1)/n),m=p.clone().lerp(q,.5).add(V(0,-.028,0));pipe('black',p,m,.0035);pipe('black',m,q,.0035);lamp(f((i+.0)/n).lerp(q,.02))}lamp(b)};
- const y=DY+1.045,x=DX0+.112,z=DZ+.112;sling(V(DX1-.2,y,z),V(x,y,z));variant='N';sling(V(x,y,z+.3),V(x,y,-8.5));sling(V(x,y,-6.7),V(x,y,ZA-.12));variant='';}
-variant='N';for(const z of[-8.42,-6.77])rail(V(DX0+.05,DY,z),V(-4.44,-.75,z),true);
-for(let i=0;i<4;i++){const x=DX0-i*.25,y=-.22-i*.18;for(let k=0;k<2;k++)box('deck',x-.13-k*.127,x-.01-k*.127,y-.03,y,-8.47,-6.72);box('deck',x-.03,x-.005,y-.18,y+.15,-8.45,-6.74);
-  for(const z of[-8.44,-6.78])box('deck',x-.25,x,-1.2,y-.03,z,z+.03)}variant='';
+ const y=DY+1.045,x=DX0+.112,z=DZ+.112;lost('altkant',()=>sling(V(DX1-.2,y,z),V(DX0+HL+.1,y,z)));variant='N';sling(V(x,y,DK+.14),V(x,y,ZA-.12));variant='';}
 // skärmvägg mot öster
-for(let y=-1.0;y<1.95;y+=.125)box('fence',DX1-.03,DX1-.005,y,y+.112,DZ,ZN-.02);
-for(const z of[DZ+.05,-8.85,ZN-.08])box('wood',DX1-.1,DX1-.03,-1,1.97,z-.035,z+.035);box('wood',DX1-.11,DX1+.01,1.97,2,DZ,ZN-.02);
+for(let y=-1.0;y<1.95;y+=.125){box('fence',DX1-.03,DX1-.005,y,y+.112,DK,ZN-.02);lost('altkant',()=>box('fence',DX1-.03,DX1-.005,y,y+.112,DZ,DK))}
+for(const z of[-8.85,ZN-.08])box('wood',DX1-.1,DX1-.03,-1,1.97,z-.035,z+.035);box('wood',DX1-.11,DX1+.01,1.97,2,DK,ZN-.02);
+lost('altkant',()=>{box('wood',DX1-.11,DX1+.01,1.97,2,DZ,DK);box('wood',DX1-.1,DX1-.03,-1,1.97,DZ+.015,DZ+.085);box('wood',DX1-.099,DX1-.031,-.99,1.969,-8.884,-8.816)});
 // pergola
-for(const x of[3.51,.25])box('wood',x-.045,x+.045,DY,2.2,-9.96,-9.87);
-box('wood',.17,DX1,2.2,2.37,-9.99,-9.94);box('wood',.17,DX1,2.2,2.37,-9.89,-9.84);
-for(const x of[3.61,2.93,2.23,1.54,.83,.2]){const s=new THREE.Shape([[0,2.37],[2.54,2.37],[2.71,2.54],[0,2.54]].map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:.045,bevelEnabled:false});
-  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/.55);add('wood',g,new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(x-.022,0,ZN-.01))}
+lost('altkant',()=>{for(const x of[3.51,.25])box('wood',x-.045,x+.045,DY,2.2,-9.96,-9.87);
+box('wood',.17,DX1,2.2,2.37,-9.99,-9.94);box('wood',.17,DX1,2.2,2.37,-9.89,-9.84)});
+lost('altsparr',()=>{for(const x of[3.61,2.93,2.23,1.54,.83,.2]){const s=new THREE.Shape([[0,2.37],[2.54,2.37],[2.71,2.54],[0,2.54]].map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:.045,bevelEnabled:false});
+  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/.55);add('wood',g,new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(x-.022,0,ZN-.01))}});
 box('wood',.17,DX1,2.37,2.54,ZN-.05,ZN-.005);
+// den nya metern: golv, sidor, räcke, skärmvägg och slinga
+fri(()=>{const Z=DK-1;lost('altmer',()=>{for(let i=0;i<8;i++)box('deck',DX0,DX1,DY-.03,DY,Z+i*.125,Z+i*.125+.118);box('deck',DX0+.05,DX1-.05,-.3,DY-.05,Z,DK);
+  for(let y=DY-.03;y>-1.25;y-=.125)box('deck',DX0-.022,DX0,y-.119,y,Z-.022,DK-.022);for(let y=-1.0;y<1.95;y+=.125)box('fence',DX1-.03,DX1-.005,y,y+.112,Z,DK);box('wood',DX1-.11,DX1+.01,1.97,2,Z,DK);
+  rail(V(DX0+.05,DY,Z+.05),V(DX0+.05,DY,DK+.05),true,true);const y=DY+1.045,x=DX0+.112,z=DK+.14;sling(V(x,y,z-1),V(x,y,z-.36));pipe('black',V(x,y,z-.36),V(x,y,z),.0035)})});
+seed=675599264; // trädgårdens slumptal, oberoende av hur altanen ser ut
 
 /* ---------- spaljé ---------- */
 variant='N';for(let i=0;i<6;i++){const z=-4.16+i*.6;box('trim',XW-.07,XW-.045,-.26,2.73,z-.022,z+.022)}
@@ -692,21 +711,21 @@ for(let i=0;i<20;i++){const x=-6.6+i*.69,z=-12.72;bush(x,hgt(x,z)-.03,z,.34,rr(.
 cur='garden';
 // svarta odlingslådor av pallkragar längs altanen
 const LZ=-10.62,LX=[-2.35,-.98,.39];
-LX.forEach((x,i)=>{const y=gy0(x,LZ),a=.62,b=.45,h=i===2?.4:.42;for(const[p,q,r,s]of[[-a,a,-b,-b+.03],[-a,a,b-.03,b],[-a,-a+.03,-b,b],[a-.03,a,-b,b]])for(let k=0;k<2;k++)box('box',x+p,x+q,y-.03+k*h/2,y-.036+(k+1)*h/2,LZ+r,LZ+s);
+lost('odlingar',()=>{LX.forEach((x,i)=>{const y=gy0(x,LZ),a=.62,b=.45,h=i===2?.4:.42;for(const[p,q,r,s]of[[-a,a,-b,-b+.03],[-a,a,b-.03,b],[-a,-a+.03,-b,b],[a-.03,a,-b,b]])for(let k=0;k<2;k++)box('box',x+p,x+q,y-.03+k*h/2,y-.036+(k+1)*h/2,LZ+r,LZ+s);
   box('soil',x-a+.03,x+a-.03,y,y+h-.08,LZ-b+.03,LZ+b-.03);for(const u of[-1,1])for(const v of[-1,1]){box('steel',x+u*a-.004,x+u*a+.004,y+.02,y+h-.06,LZ+v*b-(v>0?.06:0),LZ+v*b+(v>0?0:.06));box('steel',x+u*a-(u>0?.06:0),x+u*a+(u>0?0:.06),y+.02,y+h-.06,LZ+v*b-.004,LZ+v*b+.004)}
   for(let k=0;k<9;k++){const px=x-.42+(k%3)*.4+rr(-.06,.06),pz=LZ-.27+Math.floor(k/3)*.27+rr(-.05,.05);pipe('bark',V(px,y+h-.09,pz),V(px,y+h+.05,pz),.005);bush(px,y+h-.03,pz,.1,.15,{n:26,k:3,leaf:[.06,.11],hue:[.23,.27],light:[.36,.5]})}});
 // armeringsnät: bord över lådorna och ställning mot altanen
 {const y=gy0(-1.6,LZ),x0=-2.85,x1=-.5,z0=LZ-.38,z1=LZ+.38,h=1.12;for(const x of[x0,x1])for(const z of[z0,z1])pipe('rust',V(x,y,z),V(x,y+h+.03,z),.012);
  for(let x=x0;x<=x1+.01;x+=(x1-x0)/14)pipe('rust',V(x,y+h,z0),V(x,y+h,z1),.005);for(let i=0;i<=5;i++){const z=z0+(z1-z0)*i/5;pipe('rust',V(x0,y+h+.008,z),V(x1,y+h+.008,z),.005)}
- const zz=-10.13;for(let i=0;i<=5;i++)pipe('rust',V(-.35+i*.16,y+.3,zz),V(-.35+i*.16,y+1.85,zz),i%5?.005:.011);for(let i=0;i<=10;i++)pipe('rust',V(-.35,y+.35+i*.15,zz),V(.45,y+.35+i*.15,zz),.005)}
+ const zz=-10.13;for(let i=0;i<=5;i++)pipe('rust',V(-.35+i*.16,y+.3,zz),V(-.35+i*.16,y+1.85,zz),i%5?.005:.011);for(let i=0;i<=10;i++)pipe('rust',V(-.35,y+.35+i*.15,zz),V(.45,y+.35+i*.15,zz),.005)}});root.garden.add(root.odlingar);root.odlingar.position.x=1.3;
 // terrakottakruka med alunrot och några rundade stenar
-{const x=-3.5,z=-10.75,y=gy0(x,z);pot(x,y,z,.27,.42);bush(x,y+.36,z,.24,.2,{n:260,k:5,leaf:[.07,.13],hue:[.86,.93],light:[.13,.24],sat:[.18,.3]});for(const[a,b,r]of[[.33,-.42,.1],[.1,-.45,.085],[.32,-.2,.08]])add('stone',new THREE.SphereGeometry(r,14,10).scale(1.25,.6,.9),at(x+a,y+.03,z+b,a*5))}
+lost('altkruka',()=>{const x=-3.95,z=-7.15,y=gy0(x,z);pot(x,y,z,.27,.42);bush(x,y+.36,z,.24,.2,{n:260,k:5,leaf:[.07,.13],hue:[.86,.93],light:[.13,.24],sat:[.18,.3]});for(const[a,b,r]of[[.33,-.42,.1],[.1,-.45,.085],[.32,-.2,.08]])add('stone',new THREE.SphereGeometry(r,14,10).scale(1.25,.6,.9),at(x+a,y+.03,z+b,a*5))});root.garden.add(root.altkruka);
 // bänk och litet bord vid planket
 {const x=6.35,z=-11.2,y=gy0(x,z);box('black',x-.24,x+.24,y+.78,y+.83,z-.8,z+.8);box('black',x-.2,x+.2,y+.24,y+.27,z-.76,z+.76);for(const a of[-.2,.2])for(const b of[-.74,.74])pipe('steel',V(x+a,y,z+b),V(x+a,y+.78,z+b),.015);
  pot(x,y+.27,z-.3,.12,.2,'zinc');pot(x+.02,y+.27,z+.15,.13,.22);pot(x,y+.83,z+.5,.13,.2);bush(x,y+1.0,z+.5,.2,.28,{n:260,k:4,leaf:[.04,.09]});
  const X=5.3,Z=-10.95,Y=gy0(X,Z);lathe('black',[[0,.6],[.34,.6],[.35,.62],[0,.625]],at(X,Y,Z),32);for(let i=0;i<3;i++){const a=i*2.094;pipe('black',V(X+Math.cos(a)*.26,Y,Z+Math.sin(a)*.26),V(X-Math.cos(a)*.18,Y+.6,Z-Math.sin(a)*.18),.01)}}
 // ljusslinga i pergolan
-{const f=(a,b,t)=>a.clone().lerp(b,t).add(V(0,-.22*4*t*(1-t),0));for(const[a,b]of[[V(.25,2.36,-9.86),V(1.9,2.36,-7.78)],[V(1.9,2.36,-7.78),V(3.5,2.36,-9.86)]]){for(let i=0;i<16;i++)pipe('black',f(a,b,i/16),f(a,b,(i+1)/16),.005);for(let i=1;i<8;i++){const p=f(a,b,i/8);pipe('black',p,p.clone().add(V(0,-.05,0)),.012);add('slinga',new THREE.SphereGeometry(.03,12,10),at(p.x,p.y-.075,p.z));slingP.push(V(p.x,p.y-.075,p.z));slingS.push('')}}}
+lost('altlina',()=>{const f=(a,b,t)=>a.clone().lerp(b,t).add(V(0,-.22*4*t*(1-t),0));for(const[a,b]of[[V(.25,2.36,-9.86),V(1.9,2.36,-7.78)],[V(1.9,2.36,-7.78),V(3.5,2.36,-9.86)]]){for(let i=0;i<16;i++)pipe('black',f(a,b,i/16),f(a,b,(i+1)/16),.005);for(let i=1;i<8;i++){const p=f(a,b,i/8);pipe('black',p,p.clone().add(V(0,-.05,0)),.012);add('slinga',new THREE.SphereGeometry(.03,12,10).scale(1,1,.83),at(p.x,p.y-.075,p.z));slingP.push(V(p.x,p.y-.075,p.z));slingS.push('P')}}});
 
 /* ---------- framsidan mot vägen, efter foto från huset ---------- */
 cur='site';
@@ -923,9 +942,9 @@ let losaI;const slingI=[];
   // altanen går längs hela västsidan, med bred trappa mot söder
   cur='house';{const ze=-1.62,y0=hgt(-1.75,-.3)+GO,n=5,d=(DY-y0)/(n+1),dj=.25,x=DX0+.05;
     for(let z=ZA-.006;z<ze-.03;z+=.118)box('deck',DX0,-.03,DY-.03,DY,z,Math.min(z+.111,ze));
-    box('deck',DX0+.05,-.05,-.3,DY-.05,ZA-.1,ze-.03);for(let y=DY-.03;y>-1.25;y-=.125)box('deck',DX0-.022,DX0,y-.119,y,DZ-.022,ze);
+    box('deck',DX0+.05,-.05,-.3,DY-.05,ZA-.1,ze-.03);for(let y=DY-.03;y>-1.25;y-=.125)box('deck',DX0-.022,DX0,y-.119,y,DK-.022,ze);
     for(let i=0;i<=n;i++){const y=DY-i*d,z=ze+(i-1)*dj;if(i)for(let k=0;k<2;k++)box('deck',DX0,-.03,y-.03,y,z+k*.126,z+k*.126+.12);box('deck',DX0+.02,-.05,y-d+.002,y-.03,z+dj-.028,z+dj-.004);if(i)for(const q of[DX0,-.06])box('deck',q,q+.03,-1.25,y-.03,z,z+dj)}
-    rail(V(x,DY,DZ+.05),V(x,DY,ze-.05),true);rail(V(x,DY,ze-.05),V(x,DY-n*d,ze+n*dj-.08),true);sling(V(DX0+.112,DY+1.045,DZ+.412),V(DX0+.112,DY+1.045,ze-.2))}
+    rail(V(x,DY,DK+.05),V(x,DY,ze-.05));rail(V(x,DY,ze-.05),V(x,DY-n*d,ze+n*dj-.08),true);sling(V(DX0+.112,DY+1.045,DK+.14),V(DX0+.112,DY+1.045,ze-.2))}
   // lösa stenar där utbyggnadens trappa annars står
   {const k=small?750:3000,im=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.5,0),S({color:0xffffff,roughness:1}),k),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
     for(let i=0;i<k;i++){const x=rr(-3.52,.02),z=rr(-.3,2.25),s=rr(.014,.032);e.set(R()*6,R()*6,R()*6);m.compose(V(x,hgt(x,z)+GO+s*.1,z),q.setFromEuler(e),V(s*rr(1,1.6),s*.7,s));im.setMatrixAt(i,m);c.setHSL(rr(.05,.11),rr(.05,.16),rr(.5,.76));im.setColorAt(i,c)}im.receiveShadow=true;losaI=im;root.siteI.add(im)}
@@ -1492,7 +1511,7 @@ function vaggsol(x,y){const z=-.272,m=new THREE.Matrix4().makeRotationY(Math.PI)
   cyl('massing',x,y-.1,y-.094,z-.12,.027);cyl('massing',x,y-.094,y-.07,z-.12,.014);cyl('linne',x,y-.075,y+.05,z-.12,.0105);add('laga',new THREE.SphereGeometry(.0085,10,8).scale(1,2.1,1),at(x,y+.07,z-.12));
   add('solsken',new THREE.PlaneGeometry(1.5,1.5),new THREE.Matrix4().makeRotationY(Math.PI).setPosition(x,y+.05,z-.004))}
 // rörliga möbler ligger i egna grupper (se badd)
-function lost(id,fn){root[id]=new THREE.Group();scene.add(root[id]);bins[id]={};const c=cur,v=variant;cur=id;variant='';fn();cur=c;variant=v}
+function lost(id,fn){if(!root[id]){root[id]=new THREE.Group();scene.add(root[id]);bins[id]={}}const c=cur,v=variant;cur=id;variant='';fn();cur=c;variant=v}
 // soffan som bädd: sitsarna dras ut till 150 cm djup och ryggarna fälls ner bakom dem, 140 x 206 cm liggyta; soffbordet flyttas först åt sidan
 // höger (H) och vänster (V) halva, sett när man står framför soffan, rör sig var för sig. Klicken går runt: båda ute, bara höger, bara vänster, hopfälld
 const badd={lage:0,v:{H:0,V:0},mal:{H:0,V:0},X:-3.13,Z:-3.4,delar:['sofbord','sofsitsH','sofryggH','sofkuddH','sofsitsV','sofryggV','sofkuddV'],
@@ -1638,6 +1657,71 @@ inG(()=>{ // mysbelysning: list under köksskåpen och levande ljus
   box('laga',4.8,4.83,1.44,1.45,-7.35,-5.75);
   for(const[x,z,h]of[[2.45,-1.66,.16],[2.57,-1.6,.11],[2.5,-2.5,.14]])ljus(x,.745,z,h);});
 inU(()=>{const y=U0;box('ek',4.76,5.0,y+.68,y+.71,-4.88,-4.42);for(const x of[4.78,4.97])for(const z of[-4.86,-4.45])box('ek',x-.012,x+.012,y,y+.68,z-.012,z+.012);lampa(4.88,y+.71,-4.65,.09)});
+// Hay Palissade i olivgrönt under pergolan: bord 170 x 90 x 75, två stolar 47 x 56 x 80 och loungesoffa 139 x 88 x 70 cm; soffan står mot husväggen, sedan bordet och stolarna mot trädgården. Byggt tätt för dagens altan; altSatt drar isär dem när den växer
+M.palissad=S({color:0x646548,roughness:.55,side:THREE.DoubleSide});
+{const k='palissad',TX2=1.95,TZ2=-9.19;
+ // rör med rundade hörn, och band som följer en mjuk linje i djupled (z,y) mellan x0 och x1
+ const ror=(m,P,t=.0115,rad=.05)=>{const q=P.map(p=>V(...p)),c=new THREE.CurvePath();let s=q[0];for(let i=1;i<q.length;i++){const a=q[i],b=q[i+1];if(!b){c.add(new THREE.LineCurve3(s,a));break}const r2=Math.min(rad,a.distanceTo(s)*.49,a.distanceTo(b)*.49),u=a.clone().add(s.clone().sub(a).setLength(r2)),w=a.clone().add(b.clone().sub(a).setLength(r2));c.add(new THREE.LineCurve3(s,u));c.add(new THREE.QuadraticBezierCurve3(u,a,w));s=w}
+  add(k,new THREE.TubeGeometry(c,Math.max(2,Math.round(c.getLength()/.022)),t,8),m.clone())};
+ const band=(m,P,x0,x1,n)=>{const c=new THREE.CatmullRomCurve3(P.map(([z,y])=>V(0,y,z)),false,'centripetal'),L=c.getSpacedPoints(n);natG(k,n,1,(u,v)=>{const q=L[Math.round(u*n)];return V(x1+(x0-x1)*v,q.y,q.z).applyMatrix4(m).toArray()})};
+ const fot=(m,x,z)=>add(k,new THREE.CylinderGeometry(.014,.015,.014,12),m.clone().multiply(new THREE.Matrix4().setPosition(x,.007,z)));
+ const stol=(x,z,ry)=>{const m=at(x,DY,z,ry);for(const a of[-1,1]){ror(m,[[a*.222,0,.265],[a*.205,.437,.25],[a*.195,.437,-.16],[a*.212,0,-.268]]);fot(m,a*.222,.265);fot(m,a*.212,-.268)}
+  ror(m,[[-.193,.44,-.13],[-.193,.789,-.262],[.193,.789,-.262],[.193,.44,-.13]]);for(const[y,z2]of[[.425,.235],[.428,-.12]])ror(m,[[-.2,y,z2],[.2,y,z2]],.008);
+  for(let i=0;i<7;i++){const c=(i-3)*.0515;band(m,[[.262,.412],[.262,.434],[.243,.451],[.1,.446],[-.07,.441],[-.13,.455],[-.158,.5],[-.198,.62],[-.248,.77],[-.262,.796]],c-.0165,c+.0165,30)}};
+ lost('altstolar',()=>{for(const q of[-.4,.4])stol(TX2+q,TZ2-.37,0)});
+ lost('altmobler',()=>{const m=at(TX2,DY,TZ2);
+  for(const a of[-1,1]){ror(m,[[a*.838,0,.438],[a*.832,.737,.43],[a*.832,.737,-.43],[a*.838,0,-.438]],.0125,.06);for(const b of[-1,1])fot(m,a*.838,b*.438);ror(m,[[-.832,.722,a*.42],[.832,.722,a*.42]],.009)}ror(m,[[-.832,.738,0],[.832,.738,0]],.009);
+  for(let i=0;i<30;i++){const c=(i-14.5)*.0545;band(m,[[.446,.712],[.446,.733],[.428,.749],[.3,.75],[0,.75],[-.3,.75],[-.428,.749],[-.446,.733],[-.446,.712]],c-.0175,c+.0175,24)}
+  });
+ lost('altsoffa',()=>{const m=at(TX2,DY,-8.22,Math.PI);
+  for(const a of[-1,1]){ror(m,[[a*.682,0,.428],[a*.682,.575,.4],[a*.682,.575,-.335],[a*.682,0,-.428]],.0125,.06);fot(m,a*.682,.428);fot(m,a*.682,-.428);ror(m,[[a*.682,.27,.412],[a*.682,.27,-.384]],.01);ror(m,[[a*.66,.352,.33],[a*.66,.3,-.1]],.01)}
+  ror(m,[[-.66,.3,-.1],[-.66,.688,-.405],[.66,.688,-.405],[.66,.3,-.1]],.0125,.07);ror(m,[[-.682,.27,.25],[.682,.27,.25]],.01);ror(m,[[-.682,.27,-.22],[.682,.27,-.22]],.01);for(const[y,z2]of[[.35,.33],[.295,-.09]])ror(m,[[-.66,y,z2],[.66,y,z2]],.009);for(const a of[-1,1])ror(m,[[a*.45,.27,.25],[a*.45,.335,.27]],.009);
+  for(let i=0;i<24;i++){const c=(i-11.5)*.0545;band(m,[[.372,.345],[.372,.364],[.352,.38],[.2,.355],[.02,.318],[-.08,.312],[-.15,.345],[-.21,.43],[-.3,.56],[-.385,.675],[-.405,.696]],c-.0175,c+.0175,34)}});
+ // blårandig duk och maten; plockas in på vintern
+ const F={dukvav:{color:0xffffff,roughness:1,side:THREE.DoubleSide,map:canvasTex(128,16,(c,w,h)=>{c.fillStyle='#f6f4ee';c.fillRect(0,0,w,h);c.fillStyle='#3f6fae';c.fillRect(0,0,w*.5,h);c.fillStyle='rgba(255,255,255,.16)';for(let i=0;i<w;i+=4)c.fillRect(i,0,1,h)})},skalbla:{color:0x2f5d92,roughness:.2,side:THREE.DoubleSide},potatis:{color:0xdcb765,roughness:.6},salladA:{color:0x5f9a34,roughness:.6,side:THREE.DoubleSide},salladB:{color:0x86b84a,roughness:.6,side:THREE.DoubleSide},tomat:{color:0xc22a17,roughness:.22},lax:{color:0xe58a5e,roughness:.45},laxyta:{color:0xc2683a,roughness:.5},citron:{color:0xf0d23c,roughness:.45},brodet:{color:0xb8783a,roughness:.85},inkram:{color:0xf0dfb8,roughness:1},saft:{color:0xf2dc7a,roughness:.1,transparent:true,opacity:.75},servett:{color:0x3f6fae,roughness:1}};for(const n in F)M[n]=S(F[n]);
+ fri(()=>lost('dukning',()=>{const Y=.757,m=at(TX2,DY,TZ2),T=(mt,g,x,y,z,ry=0,rx=0)=>add(mt,g,m.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,0,'YXZ')).setPosition(x,y,z))),L=(mt,P,x,y,z,n=40)=>lathe(mt,P,m.clone().multiply(new THREE.Matrix4().setPosition(x,y,z)),n),kula=(mt,x,y,z,a,b=a,c=a,ry=0)=>T(mt,new THREE.SphereGeometry(1,16,12).scale(a,b,c),x,y,z,ry);
+  {const ax=(h,o,n)=>{const q=[];for(let i=0;i<8;i++)q.push(-h-o+o*i/8);for(let i=0;i<=n;i++)q.push(-h+2*h*i/n);for(let i=1;i<=8;i++)q.push(h+o*i/8);return q},X=ax(.862,.2,70),Z=ax(.462,.2,38),p=[],uv=[],ix=[],W=Z.length;
+   for(const a of X)for(const b of Z){const ex=Math.max(Math.abs(a)-.862,0),ez=Math.max(Math.abs(b)-.462,0),d=Math.hypot(ex,ez),k=d/.2,co=d?ex/d:0,si=d?ez/d:0,h=2*co*si,v=(.012+.013*Math.sin((ez>ex?a:b)*17+(ez>ex?1:0)+(a+b>0?2:0))*(1-h))*sm(k),u=d?.006+v+.05*h*k:0,w=V(Math.sign(a)*(Math.min(Math.abs(a),.862)+co*u),Y-d*(1-.12*h),Math.sign(b)*(Math.min(Math.abs(b),.462)+si*u)).applyMatrix4(m);p.push(w.x,w.y,w.z);uv.push(b/.07,a/.3)}
+   for(let i=0;i<X.length-1;i++)for(let j=0;j<W-1;j++){const a=i*W+j,b=a+W;ix.push(a,a+1,b,b,a+1,b+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();add('dukvav',g)}
+  const blad=(x,y,z,l,mt)=>{const g=new THREE.PlaneGeometry(l*.7,l,3,4),q=g.attributes.position;for(let i=0;i<q.count;i++){const u=q.getX(i)/l,v=q.getY(i)/l;q.setXYZ(i,q.getX(i)*(1-1.5*v*v),q.getY(i),l*(1.1*u*u-.5*v*v)+rr(-.002,.002))}g.computeVertexNormals();T(mt,g,x,y,z,rr(0,6.3),-Math.PI/2+rr(-.7,.7))};
+  const skal=(mt,x,z,a,h)=>L(mt,[[0,0],[a*.45,0],[a*.5,.004],[a*.82,h*.5],[a,h],[a*.97,h+.002],[a*.78,h*.52],[a*.42,.01],[0,.009]],x,Y,z);
+  // fyra kuvert: två mot soffan och två mot stolarna
+  for(const sd of[-1,1])for(const x of[-.4,.4]){const z=sd*.29,o=sd;L('porslin',[[0,0],[.08,0],[.096,.005],[.135,.017],[.134,.02],[.093,.009],[0,.007]],x,Y,z,48);T('skalbla',new THREE.TorusGeometry(.133,.0016,6,56).rotateX(Math.PI/2),x,Y+.0192,z);
+   T('servett',new THREE.BoxGeometry(.085,.004,.19),x-o*.2,Y+.003,z);for(const[dx,bl]of[[-.2,0],[.17,1]]){const X=x+o*dx;T('krom',new THREE.BoxGeometry(.009,.003,.11),X,Y+.0075,z+o*.045);if(bl)T('krom',new THREE.BoxGeometry(.016,.0022,.1),X,Y+.0072,z-o*.055);else{T('krom',new THREE.BoxGeometry(.021,.0025,.03),X,Y+.0075,z-o*.022);for(const t of[-.0085,-.0028,.0028,.0085])T('krom',new THREE.BoxGeometry(.003,.0025,.05),X+t,Y+.0078,z-o*.058)}}
+   kula('lax',x+.035,Y+.02,z-.01,.05,.014,.03,.5);kula('laxyta',x+.035,Y+.0245,z-.01,.044,.0115,.025,.5);for(let i=0;i<3;i++)kula('potatis',x-.05+rr(-.008,.008)+i*.022,Y+.022,z+.045-i*.004+(i%2)*.03,.019,.015,.016,i);for(let i=0;i<9;i++)blad(x-.045+rr(-.03,.03),Y+.022+i*.0025,z-.045+rr(-.025,.025),.04,i%2?'salladA':'salladB');kula('tomat',x-.02,Y+.03,z-.07,.012);kula('tomat',x-.06,Y+.032,z-.03,.012);
+   const gx=x+o*.235,gz=z-o*.12;L('klarglas',[[0,0],[.029,0],[.034,.105],[.032,.105],[.027,.006],[0,.006]],gx,Y,gz,28);L('saft',[[0,.007],[.0268,.007],[.0305,.075],[0,.075]],gx,Y,gz,28)}
+  // mitten: bröd, potatis, tomater, sallad, lax och en karaff
+  T('teak',new THREE.BoxGeometry(.3,.018,.17),-.68,Y+.009,.0,.2);kula('brodet',-.7,Y+.055,.01,.1,.043,.055,.2);for(let i=0;i<4;i++){T('brodet',new THREE.CylinderGeometry(.04,.04,.012,24).scale(1,1,.85),-.585+i*.014,Y+.026+i*.007,-.02-i*.003,.2,.25);T('inkram',new THREE.CylinderGeometry(.035,.035,.0135,24).scale(1,1,.85),-.585+i*.014,Y+.026+i*.007,-.02-i*.003,.2,.25)}
+  skal('skalbla',-.4,0,.1,.065);for(let i=0;i<22;i++){const a=i*2.4,q=.072*Math.sqrt((i%15)/15);kula('potatis',-.4+Math.cos(a)*q,Y+.05+(i>14?.022:0)+rr(0,.006),Math.sin(a)*q,rr(.018,.024),.017,.018,a)}for(let i=0;i<14;i++)blad(-.4+rr(-.06,.06),Y+.082+rr(0,.008),rr(-.06,.06),.016,'salladA');
+  skal('porslin',-.19,-.03,.07,.045);for(let i=0;i<17;i++){const a=i*2.4,q=.05*Math.sqrt((i%11)/11);kula('tomat',-.19+Math.cos(a)*q,Y+.036+(i>10?.018:0),-.03+Math.sin(a)*q,.0145)}
+  skal('porslin',.04,0,.135,.085);for(let i=0;i<95;i++){const a=i*2.4,q=.11*Math.sqrt(i/95);blad(.04+Math.cos(a)*q,Y+.07+.035*(1-q/.11)+rr(0,.018),Math.sin(a)*q,rr(.045,.07),i%3?'salladB':'salladA')}for(let i=0;i<9;i++)kula('tomat',.04+Math.cos(i*2.1)*.07,Y+.108+rr(0,.008),Math.sin(i*2.1)*.065,.014);
+  L('porslin',[[0,0],[.1,0],[.13,.014],[.128,.017],[.095,.006],[0,.006]],.4,Y,0,48);for(let i=0;i<4;i++){kula('lax',.34+i*.042,Y+.022,0,.019,.015,.07,.12);kula('laxyta',.34+i*.042,Y+.027,0,.017,.0125,.064,.12)}for(let i=0;i<4;i++)T('citron',new THREE.CylinderGeometry(.021,.021,.004,22),.335+i*.045,Y+.043,.012*(i%2?1:-1),0,.25);for(let i=0;i<16;i++)blad(.4+rr(-.09,.09),Y+.04+rr(0,.006),rr(-.06,.06),.014,'salladA');
+  L('klarglas',[[0,0],[.048,0],[.052,.02],[.05,.12],[.032,.17],[.036,.215],[.034,.215],[.03,.17],[.048,.12],[.05,.02],[.046,.005],[0,.005]],.67,Y,.03,36);L('saft',[[0,.006],[.046,.006],[.0485,.02],[.0465,.12],[.04,.142],[0,.142]],.67,Y,.03,36);for(let i=0;i<3;i++)T('citron',new THREE.CylinderGeometry(.024,.024,.004,22),.67,Y+.05+i*.03,.03,i,.7+i*.3);
+  skal('skalbla',.68,-.09,.05,.032);L('inkram',[[.041,.026],[0,.028]],.68,Y,-.09,28)}));root.altmobler.add(root.dukning)}
+// Kamado Sumo Classic Large i svart vid räcket bredvid pergolan: 121 cm hög, 130 cm bred med sidobord i teak, vänd mot huset
+M.teak=S({color:0xc08a52,map:woodMap,roughness:.6});M.keramik=S({color:0x0d0d0f,roughness:.16});M.keramikbuckl=S({color:0x0d0d0f,roughness:.2,bumpScale:3});M.gjutsvart=S({color:0x1d1e20,roughness:.7});
+M.keramikbuckl.bumpMap=fri(()=>{const t=canvasTex(128,222,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);for(const[x,y]of[[0,0],[w,0],[0,h],[w,h],[w/2,h/2]]){const g=c.createRadialGradient(x,y,0,x,y,w*.48);g.addColorStop(0,'#fff');g.addColorStop(.55,'#d8d8d8');g.addColorStop(1,'#000');c.fillStyle=g;c.beginPath();c.arc(x,y,w*.48,0,7);c.fill()}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(64,7);return t});
+lost('grillen',()=>{const m=at(-.62,DY,-9.5),W=(x,y,z)=>V(x,y,z).applyMatrix4(m),p=(k,a,b,t)=>pipe(k,W(...a),W(...b),t),L=(k,q,n=56)=>lathe(k,q,m,n),b=(k,...q)=>box(k,...q,m),T=(k,g,x,y,z,rx=0)=>add(k,g,m.clone().multiply(new THREE.Matrix4().makeRotationX(rx).setPosition(x,y,z)));
+ // keramiken: kropp, släta band runt skarven och lock
+ const I=n=>[...Array(n+1)].map((_,i)=>i/n);L('keramikbuckl',I(20).map(t=>[.135+.127*Math.sin(t*Math.PI/2)**.75,.455+.345*t]),72);L('keramikbuckl',I(20).map(t=>[.264*Math.cos(t*1.31),.97+.184*Math.sin(t*1.31)]),72);L('keramik',[[0,.45],[.13,.45],[.137,.458]]);
+ L('keramik',[[.258,.797],[.271,.805],[.275,.815],[.275,.832],[.268,.838],[.266,.872],[.258,.876]],72);L('gjutsvart',[[.256,.87],[.256,.892]],72);L('keramik',[[.258,.888],[.266,.892],[.268,.932],[.275,.938],[.275,.958],[.271,.967],[.26,.973]],72);
+ for(const y of[.852,.912])L('gjutsvart',[[.268,y-.012],[.2715,y-.012],[.2715,y+.012],[.268,y+.012]],72);
+ // toppventil, termometer och handtag
+ L('gjutsvart',[[.07,1.135],[.077,1.14],[.077,1.172],[.07,1.177],[.066,1.192],[.03,1.208],[0,1.21]],32);for(let i=0;i<8;i++){const a=i*.785;b('black',Math.cos(a)*.046-.006,Math.cos(a)*.046+.006,1.19,1.203,Math.sin(a)*.046-.006,Math.sin(a)*.046+.006)}
+ T('borstat',new THREE.CylinderGeometry(.036,.036,.02,32),0,1.088,.2,.85);T('passe',new THREE.CylinderGeometry(.03,.03,.022,32),0,1.0885,.2005,.85);T('black',new THREE.BoxGeometry(.003,.024,.024),0,1.0888,.2008,.85);
+ rb('teak',-.113,.113,.86,.9,.315,.35,.012,m);for(const x of[-.075,.075])p('gjutsvart',[x,.915,.255],[x,.882,.325],.007);for(const x of[-.16,.16])p('borstat',[x,.852,.2],[x,.852,.235],.009);
+ // gångjärn bak
+ b('gjutsvart',-.08,.08,.84,.93,-.3,-.262);for(const x of[-.085,.085])p('gjutsvart',[x,.8,-.3],[x,.97,-.285],.009);
+ // dragspjäll i stål och svart knopp fram
+ b('borstat',-.11,.11,.488,.542,.195,.222);b('gjutsvart',-.095,-.01,.497,.533,.222,.2235);for(const x of[-.115,.115])b('borstat',x-.006,x+.006,.48,.55,.195,.226);T('gjutsvart',new THREE.CylinderGeometry(.036,.04,.014,28),0,.64,.25,Math.PI/2);T('gjutsvart',new THREE.CylinderGeometry(.016,.018,.035,20),0,.64,.27,Math.PI/2);
+ // sidobord: fyra brädor var på svarta konsoler, krokar i framkant
+ for(const s of[-1,1]){for(let i=0;i<4;i++){const c=s*(.33+i*.0915);b('teak',c-.043,c+.043,.812,.836,-.19,.19)}for(const z of[-.13,.13]){b('gjutsvart',Math.min(s*.2,s*.64),Math.max(s*.2,s*.64),.796,.811,z-.012,z+.012)}b('gjutsvart',s*.3-.012,s*.3+.012,.79,.811,-.13,.13);
+  b('gjutsvart',Math.min(s*.3,s*.64),Math.max(s*.3,s*.64),.798,.81,.168,.176);for(let i=0;i<4;i++){const x=s*(.33+i*.0915);p('gjutsvart',[x,.8,.172],[x,.745,.172],.0025);p('gjutsvart',[x,.745,.172],[x,.738,.186],.0025);p('gjutsvart',[x,.738,.186],[x,.75,.195],.0025)}}
+ // vagn: fyra ben, hylla och länkhjul
+ for(const a of[-1,1])for(const c of[-1,1]){const A=W(a*.262,.125,c*.225),B2=W(a*.178,.5,c*.155),C=W(a*.196,.7,c*.17);beam('gjutsvart',A,B2,.034,.018);beam('gjutsvart',B2,C,.03,.014);
+  p('gjutsvart',[a*.262,.135,c*.225],[a*.262,.095,c*.225],.016);for(const q of[-.018,.018])b('gjutsvart',a*.262+q-.003,a*.262+q+.003,.035,.1,c*.225-.02,c*.225+.02);add('black',new THREE.CylinderGeometry(.045,.045,.024,28).rotateZ(Math.PI/2),m.clone().multiply(new THREE.Matrix4().setPosition(a*.262,.045,c*.225)));
+  beam('gjutsvart',W(a*.25,.19,c*.215),W(0,.19,0),.02,.012)}
+ for(const c of[-1,1])beam('gjutsvart',W(-.25,.175,c*.215),W(.25,.175,c*.215),.018,.018);T('gjutsvart',new THREE.CylinderGeometry(.215,.215,.006,40),0,.2,0)});
 cur='upp';lost('matlampa',()=>pendel(2.515,-2.07,G1,1.5,.24));lost('julstjarna',()=>{julstjarna(2.515,1.84,-2.07,G1,'stjarna',0xc8480f,['#ff9a1e','#ff6a08','#d23c00'],'lack');cyl('lack',2.515,G1-.03,G1,-2.07,.03,.04)});root.upp.add(root.matlampa,root.julstjarna);
 {const y=gy0(AX,AZ);lost('bagstjarna',()=>julstjarna(AX,y+2.1,AZ,y+1.45+AR,'stjarnrod',0xa80f0c,['#ff4a1e','#f0180c','#a80404'],'black',.85));root.klotlampa.parent.add(root.bagstjarna)}
 inU(()=>{const y=U0; // stora sovrummet
@@ -1667,13 +1751,14 @@ for(const n in bins)for(const k in bins[n]){const m=new THREE.Mesh(mergeGeometri
 /* ---------- årstider ---------- */
 // moln: mängd stackmoln, gra: heltäckande molntäcke, dis: sikt i meter
 const ARSTID={var:{dag:115,text:'Växlande molnighet',moln:.5,gra:.12,dis:170,ned:''},sommar:{dag:172,text:'Soligt',moln:0,gra:0,dis:190,ned:''},host:{dag:285,text:'Mulet och regn',moln:.6,gra:.88,dis:120,ned:'regn'},vinter:{dag:355,text:'Mulet och snöfall',moln:.6,gra:.72,dis:110,ned:'sno'}};
-let sasong='sommar',hostIM;const hostN=[];
+let sasong='sommar',hostIM;const hostN=[],hostA=[];
 const brus=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
 // nedfallna löv
 {const n=small?3000:9000,im=new THREE.InstancedMesh(leafG,S({color:0xffffff,side:THREE.DoubleSide,roughness:1}),n),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();let i=0;
  while(i<n){let x,z;const t=R();if(t<.42){const a=R()*6.3,r=4.6*Math.sqrt(R());x=2.35+Math.cos(a)*r;z=11.3+Math.sin(a)*r}else if(t<.52){x=rr(-4.2,-1.2);z=rr(8,15.4)}else if(t<.92){x=rr(-8,7);z=rr(-12.6,15)}else{x=rr(-14,14);z=rr(15.4,20)}
   if((x>-3.55&&x<6.75&&z>-7.75&&z<0&&!(x<0&&z<ZA))||(x>5&&x<6.6&&z>0&&z<2.2)||(x>-7.6&&x<-4&&z>5.2&&z<10.8)||(x>-3.5&&x<0&&z>.6&&z<2.3))continue;
-  const alt=(x>DX0&&x<DX1&&z>DZ&&z<ZN)||(x>DX0&&x<0&&z>=ZN&&z<ZA)?DY+.012:x>-3.43&&x<0&&z>ZS&&z<=.6?-.073:hgt(x,z)+GO+.02;
+  const iA=b=>x>DX0&&x<DX1&&z>b&&z<ZN&&x-DX0+z-b>HL,alt=iA(DZ)||(x>DX0&&x<0&&z>=ZN&&z<ZA)?DY+.012:x>-3.43&&x<0&&z>ZS&&z<=.6?-.073:hgt(x,z)+GO+.02;
+  if(!iA(DZ)&&iA(DZ-1))hostA.push([i,alt]);
   if(x>-3.43&&x<0&&z>ZS&&z<=.6)hostN.push([i,hgt(x,z)+GO+.02]);
   const s=rr(.05,.1);e.set(Math.PI/2+rr(-.35,.35),rr(-.3,.3),R()*6.3);m.compose(V(x,alt,z),q.setFromEuler(e),V(s,s,s));im.setMatrixAt(i,m);c.setHSL(rr(.03,.13),rr(.55,.85),rr(.22,.46));im.setColorAt(i++,c)}
  im.receiveShadow=true;hostIM=im;root.host.add(im)}
@@ -1693,7 +1778,7 @@ const snoLager=[];
 function snoPa(){let idag=false;const inne=(x,y,z)=>y<5.45&&y>-.5&&((x>.02&&x<X1-.02&&z>ZN+.02&&z<-.02)||(!idag&&x>XW+.02&&x<.1&&z>ZA+.02&&z<ZS-.02)||(x>X1-.1&&x<X2-.02&&z>ZN&&z<-.02&&y<2.6)||(x>4.9&&x<6.8&&z>-.05&&z<.8&&y<2.5));
   const hoppa=new Set(['glass','pebble','asphalt','vagkant','gjutjarn','gatlins','grannljus','gravel','soil','snitt','vagg','inner','lamp','bulb','slinga','globe','stjarna','stjarnrod','ris','carglass','parkett','skiffer','paver']);
   const a=V(),b=V(),c=V(),n=V(),e=V();
-  for(const k in root){if(k==='sno'||k==='host'||k==='varen')continue;idag=/I$/.test(k);const P=[];
+  for(const k in root){if(k==='sno'||k==='host'||k==='varen'||k==='dukning')continue;idag=/I$/.test(k);const P=[];
     for(const o of root[k].children){if(!o.name.includes(':')||hoppa.has(o.name.split(':')[1]))continue;const p=o.geometry.attributes.position;
       for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);n.subVectors(b,a).cross(e.subVectors(c,a));const L=n.length();if(L<.0006||n.y/L<.5)continue;
         const x=(a.x+b.x+c.x)/3,y=(a.y+b.y+c.y)/3,z=(a.z+b.z+c.z)/3;if(inne(x,y,z))continue;
@@ -1809,7 +1894,7 @@ let day=172;
 // altanens slinga: varma punktljus och ett mjukt sken runt varje lampa
 const slingL=[[1.9,.92,-9.5],[-1.3,.92,-9.5],[-3.0,.92,-7.2],[-3.0,.92,-3.6]].map(p=>{const l=new THREE.PointLight(0xffb35c,0,4.2,1.5);l.position.set(...p);scene.add(l);return l});
 const skenM=new THREE.PointsMaterial({size:.5,color:new THREE.Color(2.6,2.4,2.1),map:canvasTex(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,226,165,1)');g.addColorStop(.16,'rgba(255,186,92,.55)');g.addColorStop(.45,'rgba(255,150,50,.14)');g.addColorStop(1,'rgba(255,130,30,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
-const sken=new THREE.Group();for(const k of['','N','I']){const o=new THREE.Points(new THREE.BufferGeometry().setFromPoints(slingP.filter((_,i)=>slingS[i]===k)),skenM);o.name='sken'+k;sken.add(o)}sken.visible=false;scene.add(sken);
+const sken=new THREE.Group();for(const k of['','N','I','K','M','P']){const o=new THREE.Points(new THREE.BufferGeometry().setFromPoints(slingP.filter((_,i)=>slingS[i]===k)),skenM);o.name='sken'+k;sken.add(o)}sken.visible=false;scene.add(sken);
 const gatSkenM=skenM.clone();gatSkenM.size=2.4;gatSkenM.color.setRGB(1.3,1.25,1.15);gatSkenM.map=canvasTex(128,128,(c,w,h)=>{c.clearRect(0,0,w,h);const g=c.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=16;i++){const u=i/16;g.addColorStop(u,`rgba(255,${222-40*u|0},${168-60*u|0},${.75*Math.pow(1-u,3.2)})`)}c.fillStyle=g;c.fillRect(0,0,w,h)});const gatSken=new THREE.Points(new THREE.BufferGeometry().setFromPoints(gatP),gatSkenM);gatSken.visible=false;scene.add(gatSken);
 // inomhus speglar metall och vitlack ett ljust rum i stället för himlen
 const rumM=['krom','borstat','borstat2','massing','diskho','terrazzo','lack','ugnsglas','kamin','black2','opalskarm','raffelglas','bokhyll','vitringlas','vitrinback','konsol','bojtra','disco'].map(n=>M[n]);
@@ -1828,7 +1913,7 @@ function setSun(){const t=+$('time').value,A=ARSTID[sasong],G=A.gra,off=sasong==
   scene.fog.color.setRGB(.56,.66,.76).lerp(new THREE.Color(.55,.585,.625),G).lerp(new THREE.Color(.5,.36,.32),gl*.7*(1-G*.75)).multiplyScalar(.02+.98*dl);
   const nt=1-sm((el/D+3)/9);const mys=tur.on?Math.max(nt,.45):nt;lights.forEach((l,i)=>l.intensity=i===6?nt*5:i===7?nt*6:i===8?nt*4:mys*[2.6,1.8,1.5,1.7,1.5,1.7,0,0,0,1.5,1.3,.8,1.5,1.4,1.3,1.5][i]);{const pa=t>=17;M.slinga.emissiveIntensity=pa?3.2+2.5*nt:0;for(const l of slingL)l.intensity=pa?.4+2.3*nt:0;sken.visible=pa;skenM.opacity=.14+.86*nt;
     // gatlamporna och grannarnas fönster: efter kl. 17, och även annars när det är mörkt ute
-    const gl2=pa||nt>.35,fo=pa||(t>12&&nt>.35);gataU.ljus.value=gl2?(3+58*nt)*(sasong==='vinter'?.5:1):0;M.gatlins.emissiveIntensity=gl2?2.4+5*nt:0;gatSken.visible=gl2;gatSkenM.opacity=.16+.6*nt;M.grannljus.emissiveIntensity=fo?.75+.75*nt:0}{const jul=sasong==='vinter',l=lights[10];root.julstjarna.visible=jul;root.matlampa.visible=!jul;root.bagstjarna.visible=jul;root.rislampor.visible=jul;M.ris.emissiveIntensity=.5+.5*nt;for(const v of gataU.ris.value)v.w=jul&&$('cherry').checked?1.5*nt:0;root.klotlampa.visible=!jul;M.stjarnrod.emissiveIntensity=.5+.4*nt;lights[8].color.setHex(jul?0xffa070:0xffb566);if(jul)lights[8].intensity=nt*1.5;M.stjarna.emissiveIntensity=.62+.2*mys;l.color.setHex(jul?0xff9a50:0xffb566);jul?l.position.set(2.515,1.84,-2.07):l.position.set(2.5,1.05,-1.9);if(jul)l.intensity=.35+.75*mys}M.inner.emissiveIntensity=nt*.05;M.vagg.emissiveIntensity=M.bokgra.emissiveIntensity=nt*.03;M.skarm.emissiveIntensity=.05+mys*1.5;M.gardin.emissiveIntensity=.3*dl;M.bomull.emissiveIntensity=.2*dl;M.eld.emissiveIntensity=1.2+mys*1.6;M.eld2.emissiveIntensity=1.8+mys*2.4;M.laga.emissiveIntensity=.05+mys*4;M.solsken.opacity=.06+mys*.6;M.lamp.emissiveIntensity=.15+nt*5;M.bulb.emissiveIntensity=.25+nt*6;M.globe.emissiveIntensity=.05+nt*1.6;
+    const gl2=pa||nt>.35,fo=pa||(t>12&&nt>.35);gataU.ljus.value=gl2?(3+58*nt)*(sasong==='vinter'?.5:1):0;M.gatlins.emissiveIntensity=gl2?2.4+5*nt:0;gatSken.visible=gl2;gatSkenM.opacity=.16+.6*nt;M.grannljus.emissiveIntensity=fo?.75+.75*nt:0}{const jul=sasong==='vinter',l=lights[10];root.julstjarna.visible=jul;root.matlampa.visible=!jul;root.bagstjarna.visible=jul;root.rislampor.visible=jul;root.dukning.visible=!jul;M.ris.emissiveIntensity=.5+.5*nt;for(const v of gataU.ris.value)v.w=jul&&$('cherry').checked?1.5*nt:0;root.klotlampa.visible=!jul;M.stjarnrod.emissiveIntensity=.5+.4*nt;lights[8].color.setHex(jul?0xffa070:0xffb566);if(jul)lights[8].intensity=nt*1.5;M.stjarna.emissiveIntensity=.62+.2*mys;l.color.setHex(jul?0xff9a50:0xffb566);jul?l.position.set(2.515,1.84,-2.07):l.position.set(2.5,1.05,-1.9);if(jul)l.intensity=.35+.75*mys}M.inner.emissiveIntensity=nt*.05;M.vagg.emissiveIntensity=M.bokgra.emissiveIntensity=nt*.03;M.skarm.emissiveIntensity=.05+mys*1.5;M.gardin.emissiveIntensity=.3*dl;M.bomull.emissiveIntensity=.2*dl;M.eld.emissiveIntensity=1.2+mys*1.6;M.eld2.emissiveIntensity=1.8+mys*2.4;M.laga.emissiveIntensity=.05+mys*4;M.solsken.opacity=.06+mys*.6;M.lamp.emissiveIntensity=.15+nt*5;M.bulb.emissiveIntensity=.25+nt*6;M.globe.emissiveIntensity=.05+nt*1.6;
   for(const m of rumM)m.envMapIntensity=.06+.5*dl;renderer.toneMappingExposure=.82+.5*(1-dl);
   $('tval').textContent=String(Math.floor(t)).padStart(2,'0')+':'+String(Math.round(t%1*60)).padStart(2,'0');
   renderer.shadowMap.needsUpdate=true;dirty=4}
@@ -1855,7 +1940,7 @@ function choice(id,fn){$(id).onclick=e=>{if(e.target.dataset.k){press($(id),e.ta
 // våningar, midjeplåt och stuprör (standard: med midjeplåt, stuprör till vänster)
 const val={niva:'hel',plat:'med',ror:'v',utb:'med'};
 function visa(){const t=val.niva==='hel',u=val.niva!=='ned',med=val.utb==='med';root.tak.visible=t;for(const k in dorrar){const d=dorrar[k];root[k].visible=(!d.upp||u)&&(!d.sort||(d.sort==='N')===med)}for(const k of badd.delar)root[k].visible=med;root.upp.visible=u;root.plat.visible=u&&med&&val.plat==='med';
-  for(const k in root)if(/[NI]$/.test(k))root[k].visible=k.endsWith('N')===med;for(const o of sken.children)o.visible=o.name==='sken'||o.name.endsWith('N')===med;
+  for(const k in root)if(/[NI]$/.test(k))root[k].visible=k.endsWith('N')===med;for(const o of sken.children)if(/^sken[NI]$/.test(o.name))o.visible=o.name.endsWith('N')===med;
   for(const[i,y]of hostN)hostIM.instanceMatrix.array[i*16+13]=med?-.073:y;hostIM.instanceMatrix.needsUpdate=true;slingL[3].visible=!med;for(const k of['plat','ror'])$(k).parentNode.style.display=med?'':'none';for(const s of['V','H']){const on=med&&val.ror===s.toLowerCase();root['ror'+s+'T'].visible=on&&t;root['ror'+s+'U'].visible=on&&u;root['ror'+s+'G'].visible=on}
   lights.forEach((l,i)=>{l.visible=(i>5&&i<12)||i===15||[0,1,4].includes(i)||u;if(med?false:[0,2,6,12].includes(i))l.visible=false})}
 visa();for(const k of['plat','ror','utb'])choice(k,v=>{val[k]=v;visa()});
@@ -1920,9 +2005,9 @@ function turBygg(){const ogon=1.6,P=[],Y=[],N=[],ev=[],kap=[];let p=V(-.6,0,18.3
   ga([[3.2,-6.3],[2.4,-6.38],[1.75,-6.38]]);se(2.55,1.3,-5.8,1.1);
   // ut på altanen, runt hörnet till baksidan under pergolan och tillbaka
   kapitel('Altanen');se(-1,1.3,-6.1,0);dorr('altandorr1',1,1.3);dorr('altandorr2',1,1.3,.9);
-  const D=-.04;ga([[1.75,-6.38],[1.2,-6.14],[.5,-6.085],[-.2,-6.085,D],[-.8,-6.3,D],[-1.15,-7.1,D],[-1.0,-8.1,D],[-.3,-8.7,D],[.7,-8.85,D],[1.7,-8.85,D]],1.15);
-  se(5.4,-.1,-10.7,1.1);se(1.2,.1,-12,.6);se(-1.4,-.2,-10.8,.7);ga([[1.7,-8.85,D],[.6,-8.95,D],[-.8,-9.1,D],[-2.1,-9.2,D],[-2.75,-9.15,D]],1.15);
-  se(1.6,1.25,-8.1,1.6);ga([[-2.75,-9.15,D],[-2.3,-8.3,D],[-1.6,-7.1,D],[-.9,-6.3,D],[-.2,-6.085,D],[.5,-6.085],[1.1,-5.95]],1.15);dorr('altandorr1',0,1.4);dorr('altandorr2',0,1.4);
+  const D=-.04;ga([[1.75,-6.38],[1.2,-6.14],[.5,-6.085],[-.2,-6.085,D],[-.8,-6.3,D],[-1.15,-7.1,D],[-1.0,-8.1,D],[-.6,-8.65,D],[-.15,-8.8,D]],1.15);se(1.9,.35,-8.85,1.6);
+  se(5.4,-.1,-10.7,1.1);se(1.2,.1,-12,.6);se(-1.4,-.2,-10.8,.7);ga([[-.15,-8.8,D],[-.9,-8.5,D],[-1.8,-8.3,D]],1.0);se(-.75,.72,-9.5,1.4);se(-3.4,-.45,-9.9,1.5);
+  se(1.6,1.25,-8.1,1.6);ga([[-1.8,-8.3,D],[-1.75,-7.8,D],[-1.4,-7.1,D],[-.9,-6.3,D],[-.2,-6.085,D],[.5,-6.085],[1.1,-5.95]],1.15);dorr('altandorr1',0,1.4);dorr('altandorr2',0,1.4);
   ga([[1.1,-5.95],[1.17,-5.4],[1.15,-4.9],[1.4,-3.75]]);kapitel('Brasan');se(2.6,.75,-4.7,1.6);ga([[1.4,-3.75],[1.2,-3.1],[1.1,-2.2],[1.15,-1.5]]);se(3.8,1.6,-1.55,1.4);se(0,1.2,-1.82,0);
   kapitel('Nya vardagsrummet');ga([[1.15,-1.5],[.75,-1.76],[.1,-1.815],[-.8,-1.85]],.95);se(-.25,.95,-3.7,.8);se(-2.8,.7,-3.4,.9);se(-2.5,.7,-1.3,.6);se(-1.9,1.25,-.5,.7);se(-1.0,1.2,-.5,.4);
   // ut genom altandörren, nerför trätrappan till gräsmattan, vänd mot huset och in igen
@@ -1980,19 +2065,37 @@ addEventListener('keydown',e=>{if(!tur.on)return;if(e.key==='Escape')return turS
   d.addEventListener('pointerup',e=>{const n=ned;ned=null;if(!n||Math.hypot(e.clientX-n.x,e.clientY-n.y)>6||performance.now()-n.t>600||!sikta(e)||!fritt())return;if(tur.on&&tur.spela)turSpela(false);badd.lage=(badd.lage+1)%4;[badd.mal.H,badd.mal.V]=badd.lagen[badd.lage];Object.assign(badd.bord,{fx:badd.bord.x,fz:badd.bord.z,k:0,s:badd.lage?1.3:2.2});badd.sist=performance.now()});
   // handpekare över soffan när man är inne i rummet eller tittar ner i nedervåningen
   d.addEventListener('pointermove',e=>{if(e.buttons)return;const c=camera.position,i=val.niva==='ned'||c.x>XW&&c.x<0&&c.z>ZA&&c.z<ZS&&c.y<G1,p=i&&sikta(e);d.style.cursor=p?'pointer':'';d.title=p?badd.lagen[badd.lage][2]:''})}
+// klick på altanen bakom huset: den växer 1 meter bakåt med räcke, skärmvägg och pergola, och odlingslådorna sjunker undan. Nästa klick tar tillbaka dagens mått
+const altan={v:0,mal:0,sist:0};
+function altSatt(){const v=altan.v,k=sm((v-.25)/.75),u=sm(v/.35),skala=(g,a,f)=>{g.scale.z=f;g.position.z=a*(1-f)},S=k2=>sken.children.find(o=>o.name==='sken'+k2);
+  root.altkant.position.z=S('K').position.z=-k;for(const g of[root.altmer,S('M')]){g.visible=k>.002;skala(g,DK,Math.max(k,.002))}
+  skala(root.altsparr,ZN-.01,1+k/2.71);for(const g of[root.altlina,S('P')])skala(g,-7.78,1+k/2.08);
+  root.odlingar.position.y=-2.3*u;root.odlingar.visible=u<1;root.altsoffa.position.z=-.05*k;root.altmobler.position.z=-.37*k;root.altstolar.position.z=-.52*k;root.grillen.position.z=-k;slingL[0].position.z=slingL[1].position.z=-9.5-k;
+  for(const[i,y]of hostA)hostIM.instanceMatrix.array[i*16+13]=k>.5?DY+.012:y;hostIM.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true;dirty=Math.max(dirty,2)}
+function altSteg(){if(altan.v===altan.mal)return;const t=performance.now(),d=Math.min(.05,(t-altan.sist)/1000)/2.4;altan.sist=t;altan.v=altan.mal?Math.min(1,altan.v+d):Math.max(0,altan.v-d);altSatt()}
+{const d=renderer.domElement,ray=new THREE.Raycaster(),m=new THREE.Vector2(),bx=new THREE.Box3(),hit=V();let ned=null,sist=0,over=false;
+  const pa=e=>{const r=d.getBoundingClientRect(),syns=g=>!g||g.visible&&syns(g.parent);m.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(m,camera);ray.near=camera.near;ray.far=60;
+    bx.min.set(DX0-1.3,-1.3,DZ-1.5-altan.v);bx.max.set(DX1+.05,2.6,ZA);if(!bx.containsPoint(camera.position)&&!ray.ray.intersectBox(bx,hit))return false;
+    const L=[];for(const k in root)if(syns(root[k]))for(const o of root[k].children)if(o.isMesh&&!o.isInstancedMesh&&o.visible&&!/:(glass|solsken)$/.test(o.name))L.push(o);
+    const h=ray.intersectObjects(L,false)[0];return!!h&&(/^(alt(kant|mer|sparr|lina|mobler|soffa|stolar)|grillen|dukning)$/.test(h.object.parent.name)||/^house[NI]?$/.test(h.object.parent.name)&&/^sno$|:(deck|wood|fence|black|slinga)$/.test(h.object.name)&&bx.containsPoint(h.point)&&(h.point.z<ZN-.02||h.point.x<-.02))};
+  for(const k in root)root[k].name=k;
+  d.addEventListener('pointerdown',e=>{ned=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,t:performance.now()}:null});
+  d.addEventListener('pointerup',e=>{const n=ned;ned=null;if(!n||tur.on&&tur.spela||Math.hypot(e.clientX-n.x,e.clientY-n.y)>6||performance.now()-n.t>600||!pa(e))return;altan.mal=1-altan.mal;altan.sist=performance.now();over=false;d.title=''});
+  // handpekare över altanen; körs efter soffans, som har företräde
+  d.addEventListener('pointermove',e=>{if(e.buttons||d.style.cursor)return;const t=performance.now();if(t-sist>90){sist=t;over=!(tur.on&&tur.spela)&&pa(e)}if(over){d.style.cursor='pointer';d.title=altan.mal?'Klicka för att få tillbaka dagens altan':'Klicka för att göra altanen 1 meter djupare'}})}
 function baddSteg(){const o=['H','V'].filter(n=>badd.v[n]!==badd.mal[n]);const b=badd.bord;if(!o.length&&b.k>=1)return;const t=performance.now(),dt=Math.min(.05,(t-badd.sist)/1000);badd.sist=t;
   if(b.k<1){b.k=Math.min(1,b.k+dt/b.s);const[x,z]=badd.plats[badd.lage],q=sm(b.k);b.x=b.fx+(x-b.fx)*q;b.z=b.fz+(z-b.fz)*q}
   for(const n of o){const m=badd.mal[n];badd.v[n]=m?Math.min(1,badd.v[n]+dt/3):Math.max(0,badd.v[n]-dt/3)}baddSatt()}
-function frame(){baddSteg();if(tur.on){turSteg();if(dirty>0){dirty--;composer.render()}return}
+function frame(){baddSteg();altSteg();if(tur.on){turSteg();if(dirty>0){dirty--;composer.render()}return}
   if(fly){const t=Math.min(1,(performance.now()-fly.t0)/fly.ms),k=t*t*(3-2*t),s=new THREE.Spherical(fly.a.radius+(fly.b.radius-fly.a.radius)*k,fly.a.phi+(fly.b.phi-fly.a.phi)*k,fly.a.theta+fly.dt*k);
     controls.target.lerpVectors(fly.c0,fly.c1,k);camera.position.setFromSpherical(s).add(controls.target);setFov(fly.f0+(fly.f1-fly.f0)*k);dirty=2;if(t>=1)fly=null}
   controls.update();
   const c=controls.target;c.set(THREE.MathUtils.clamp(c.x,-14,14),THREE.MathUtils.clamp(c.y,-.5,7),THREE.MathUtils.clamp(c.z,-16,14));
   const gy=hgt(camera.position.x,camera.position.z)+.35;if(camera.position.y<gy)camera.position.y=gy;
   if(dirty>0){dirty--;composer.render();namn()}}
-for(const k in dorrar)dorrSatt(k,dorrar[k].vila);baddSatt();
+for(const k in dorrar)dorrSatt(k,dorrar[k].vila);baddSatt();altSatt();
 go('sw',true);size();setSun();renderer.setAnimationLoop(frame);frame();
-window.__huset={badd,composer,tur,turVisa,scene,camera,controls,go:k=>go(k,true),render:()=>{controls.update();composer.render()},renderer};
+window.__huset={badd,altan,composer,tur,turVisa,scene,camera,controls,go:k=>go(k,true),render:()=>{controls.update();composer.render()},renderer};
 $('load').remove();
 // städar bort texturer som en tidigare version sparade i webbläsaren
 window.caches?.delete('huset-foto-1').catch(()=>{});
